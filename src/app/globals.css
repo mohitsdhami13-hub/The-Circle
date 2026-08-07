@@ -1,0 +1,142 @@
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+@import "tailwindcss";
+
+/* ─── Tailwind v4 Theme Tokens ───────────────────────────────────────── */
+@theme inline {
+  /* Fonts */
+  --font-sans: "Oswald", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+
+  /* Brand colors */
+  --color-navy: #111111;
+  --color-navy-light: #555555;
+  --color-beige: #F4F1E1;
+  --color-beige-dark: #EAE5D4;
+  
+  /* Poster Colors */
+  --color-teal: #2A9D8F;
+  --color-coral: #E76F51;
+  --color-amber: #F4A261;
+  
+  --color-accent: var(--color-navy);
+  --color-accent-secondary: var(--color-navy-light);
+  --color-success: var(--color-teal);
+  --color-warning: var(--color-amber);
+  --color-danger: var(--color-coral);
+}
+
+/* ─── Light Mode Only (Theme lock) ───────────────────────────────────────────── */
+:root {
+  --background: #F4F1E1;
+  --background-card: #F9F7EF;
+  --background-offset: #EFEBE0;
+  --background-highlight: #EAE5D4;
+  --foreground: #111111;
+  --foreground-secondary: #555555;
+  --border: #111111;
+  --border-glass: rgba(17, 17, 17, 0.08);
+  --glass-bg: rgba(244, 241, 225, 0.85);
+  --grid-line: rgba(17, 17, 17, 0.15);
+}
+
+.dark {
+  /* Dark mode blueprint theme (Charcoal Black) */
+  --background: #121212;
+  --background-card: #1E1E1E;
+  --background-offset: #252525;
+  --background-highlight: #333333;
+  --foreground: #F4F1E1;
+  --foreground-secondary: #A0A0A0;
+  --border: #F4F1E1;
+  --border-glass: rgba(244, 241, 225, 0.05);
+  --glass-bg: rgba(18, 18, 18, 0.85);
+  --grid-line: rgba(244, 241, 225, 0.15);
+
+  /* Invert core brand colors for text/border utility classes */
+  --color-navy: #F4F1E1;
+  --color-navy-light: #A0A0A0;
+  --color-beige: #121212;
+}
+
+/* ─── Base Styles ────────────────────────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Blueprint Grid Background ──────────────────────────────────────── */
+.bg-grid {
+  background-image: 
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* ─── Glass Card Utility ─────────────────────────────────────────────── */
+.glass-card {
+  background: var(--background-card);
+  border: 2px solid var(--border);
+  border-radius: 0px;
+  box-shadow: 4px 4px 0px var(--border);
+}
+
+/* ─── Custom UI Utilities ────────────────────────────────────────────── */
+.tech-shadow {
+  box-shadow: 4px 4px 0px var(--border);
+}
+
+.icon-block {
+  background-color: var(--color-teal);
+  color: var(--background);
+  border-radius: 0px;
+  border: 2px solid var(--border);
+}
+
+/* ─── Focus Ring ─────────────────────────────────────────────────────── */
+*:focus-visible {
+  outline: 2px solid var(--border);
+  outline-offset: 2px;
+  border-radius: 0px;
+}
+
+/* ─── Animated SVG Edges (for loop visualization) ────────────────────── */
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.animate-dash {
+  animation: dash-flow 1s linear infinite;
+}
+
+/* ─── Smooth transitions for interactive elements ────────────────────── */
+button,
+a,
+input,
+select,
+textarea {
+  transition: all 0.2s ease;
+}
+
+/* ─── Scrollbar Styling ──────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-blue-gray);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-navy);
+}

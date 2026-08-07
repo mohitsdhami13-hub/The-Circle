@@ -1,0 +1,254 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Spinner } from "@/components/ui/Spinner";
+import { CATEGORY_CONFIG, formatRelativeTime } from "@/lib/utils";
+import Link from "next/link";
+import { Id } from "../../../../convex/_generated/dataModel";
+
+export default function TheWallPage() {
+  const [activeTab, setActiveTab] = useState<"live" | "unsent">("live");
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
+      <div className="flex items-center justify-between mb-8 border-b border-[var(--border)] pb-4">
+        <div className="relative">
+          {}
+          <div className="absolute -left-4 top-1/2 w-2 h-px bg-[var(--color-navy)] -translate-y-1/2 hidden sm:block" />
+          <h1 
+            className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight"
+            style={{ textShadow: "2px 2px 0px var(--color-coral)" }}
+          >
+            THE WALL
+          </h1>
+          <p className="font-mono text-xs font-bold text-[var(--color-navy-light)] mt-1 tracking-widest uppercase">
+            [ COMMUNITY ASKS & UNSENT THOUGHTS ]
+          </p>
+        </div>
+        <div className="flex border-2 border-[var(--foreground)] tech-shadow bg-[var(--background-highlight)]">
+          <button 
+            className={`px-4 py-1.5 font-mono text-sm font-bold uppercase transition-colors ${activeTab === 'live' ? 'bg-[var(--foreground)] text-[var(--background)]' : 'text-[var(--foreground)] hover:bg-[var(--background-offset)]'}`}
+            onClick={() => setActiveTab('live')}
+          >
+            Live
+          </button>
+          <div className="w-px bg-[var(--foreground)]" />
+          <button 
+            className={`px-4 py-1.5 font-mono text-sm font-bold uppercase transition-colors ${activeTab === 'unsent' ? 'bg-[var(--foreground)] text-[var(--background)]' : 'text-[var(--foreground)] hover:bg-[var(--background-offset)]'}`}
+            onClick={() => setActiveTab('unsent')}
+          >
+            Unsent
+          </button>
+        </div>
+      </div>
+
+      {activeTab === "live" ? <LiveTab /> : <UnsentTab />}
+    </div>
+  );
+}
+
+function LiveTab() {
+  const liveWants = useQuery(api.wants.listLiveWall);
+
+  if (liveWants === undefined) {
+    return <div className="flex justify-center py-20"><Spinner size="lg" /></div>;
+  }
+
+  if (liveWants.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-16 text-center">
+          <h3 className="text-xl font-mono font-bold text-[var(--color-navy)] tracking-tight mb-2 uppercase">
+            THE WALL IS EMPTY
+          </h3>
+          <p className="font-sans text-[var(--color-navy-light)]">
+            No active wants right now. Create a new request to see it here!
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+      {liveWants.map((want) => {
+        const catConfig = CATEGORY_CONFIG[want.skill.category] || CATEGORY_CONFIG.misc;
+        return (
+          <div 
+            key={want._id} 
+            className={`tech-shadow p-5 flex flex-col justify-between ${catConfig.color}`}
+          >
+            <div>
+              <div className="font-mono font-bold text-xs mb-3 opacity-80 uppercase tracking-widest border-b border-current pb-2">
+                {catConfig.label}
+              </div>
+              <p className="font-sans font-medium text-lg leading-snug mb-4">
+                "{want.description}"
+              </p>
+            </div>
+            <div className="text-xs font-mono opacity-80 mt-2 text-right">
+              {formatRelativeTime(want.createdAt)}
+            </div>
+            
+            <div className="mt-4 pt-4 border-t border-current/20">
+              <Link 
+                href={`/dashboard/offers?prefillSkill=${want.skillId}&prefillDescription=${encodeURIComponent("I can help with: " + want.description)}`}
+                className="w-full block text-center py-2 bg-current text-[var(--background)] font-mono text-xs font-bold uppercase hover:opacity-90 transition-opacity"
+                style={{ color: 'var(--background)', backgroundColor: 'currentColor' }}
+              >
+                <span className="mix-blend-difference text-white">I CAN HELP (CREATE OFFER)</span>
+              </Link>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function UnsentTab() {
+  const unsentPosts = useQuery(api.unsent.listVisible);
+  const createUnsent = useMutation(api.unsent.create);
+  const reportPost = useMutation(api.unsent.report);
+
+  const [text, setText] = useState("");
+  const [category, setCategory] = useState<"academic" | "creative" | "technical" | "physical" | "misc">("misc");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [crisisAlert, setCrisisAlert] = useState(false);
+
+  const CRISIS_KEYWORDS = ["suicide", "kill myself", "hurt myself", "end my life", "die"];
+
+  const handlePost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+
+    
+    const lower = text.toLowerCase();
+    const hasCrisis = CRISIS_KEYWORDS.some(k => lower.includes(k));
+    if (hasCrisis) {
+      setCrisisAlert(true);
+    }
+
+    setIsSubmitting(true);
+    try {
+      await createUnsent({ text: text.trim(), skillCategory: category });
+      setText("");
+      setCategory("misc");
+    } catch (err: any) {
+      alert(err.message ?? "Failed to post");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleReport = async (postId: Id<"unsentWants">) => {
+    try {
+      await reportPost({ postId });
+      alert("Post reported for review.");
+    } catch (err: any) {
+      alert("Failed to report.");
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      {}
+      <Card className="bg-[var(--background-highlight)] border-2 border-[var(--foreground)]">
+        <CardContent className="pt-6">
+          <form onSubmit={handlePost} className="space-y-4">
+            {crisisAlert && (
+              <div className="bg-[#FFF3CD] border border-[#FFEEBA] text-[#856404] px-4 py-3 text-sm font-sans rounded shadow-sm">
+                <strong>You are not alone.</strong> If you're going through a tough time, please consider reaching out to the campus counseling center or a local mental health professional. Your well-being matters.
+              </div>
+            )}
+            
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="What do you want to ask for, but are hesitating?"
+              maxLength={200}
+              className="w-full bg-[var(--background)] border border-[var(--border)] p-3 font-sans text-[var(--foreground)] rounded min-h-[100px] resize-none focus:outline-none focus:ring-2 focus:ring-[var(--color-navy)]"
+            />
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as any)}
+                  className="font-mono text-xs uppercase p-2 border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] rounded"
+                >
+                  <option value="academic">Academic</option>
+                  <option value="creative">Creative</option>
+                  <option value="technical">Technical</option>
+                  <option value="physical">Physical</option>
+                  <option value="misc">Misc</option>
+                </select>
+                <span className="text-xs font-mono text-[var(--color-navy-light)]">
+                  {text.length}/200
+                </span>
+              </div>
+              <Button type="submit" isLoading={isSubmitting}>
+                POST ANONYMOUSLY
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {}
+      {unsentPosts === undefined ? (
+        <div className="flex justify-center py-10"><Spinner /></div>
+      ) : unsentPosts.length === 0 ? (
+        <div className="text-center py-10 text-[var(--color-navy-light)] font-mono text-sm">
+          No unsent thoughts yet.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          {unsentPosts.map((post) => {
+            const catConfig = CATEGORY_CONFIG[post.skillCategory] || CATEGORY_CONFIG.misc;
+            return (
+              <div 
+                key={post._id} 
+                className={`tech-shadow p-5 flex flex-col justify-between ${catConfig.color} relative group`}
+              >
+                <div>
+                  <div className="flex justify-between items-start mb-3 border-b border-current pb-2">
+                    <span className="font-mono font-bold text-xs opacity-80 uppercase tracking-widest">
+                      {catConfig.label}
+                    </span>
+                    <button 
+                      onClick={() => handleReport(post._id)}
+                      className="text-xs font-mono opacity-0 group-hover:opacity-100 transition-opacity hover:underline"
+                      title="Report this post"
+                    >
+                      [REPORT]
+                    </button>
+                  </div>
+                  <p className="font-sans font-medium text-lg leading-snug mb-4">
+                    "{post.text}"
+                  </p>
+                </div>
+                
+                <div className="mt-4 pt-4 border-t border-current/20 flex flex-col gap-2">
+                  <div className="text-xs font-mono opacity-80 text-right">
+                    {formatRelativeTime(post.createdAt)}
+                  </div>
+                  <Link 
+                    href={`/dashboard/wants?prefillText=${encodeURIComponent(post.text)}&prefillCategory=${post.skillCategory}`}
+                    className="w-full block text-center py-2 bg-current text-[var(--background)] font-mono text-xs font-bold uppercase hover:opacity-90 transition-opacity"
+                    style={{ color: 'var(--background)', backgroundColor: 'currentColor' }}
+                  >
+                    <span className="mix-blend-difference text-white">TURN INTO REAL ASK</span>
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
