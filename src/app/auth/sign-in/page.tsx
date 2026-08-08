@@ -71,12 +71,13 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12 relative">
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col px-4 py-8 md:py-12 relative overflow-x-hidden">
       {}
-      <div className="absolute top-1/2 left-0 w-8 h-px bg-[#D0C8B8] -translate-y-1/2" />
-      <div className="absolute top-1/2 right-0 w-8 h-px bg-[#D0C8B8] -translate-y-1/2" />
+      <div className="absolute top-1/2 left-0 w-8 h-px bg-[#D0C8B8] -translate-y-1/2 hidden md:block" />
+      <div className="absolute top-1/2 right-0 w-8 h-px bg-[#D0C8B8] -translate-y-1/2 hidden md:block" />
 
-      <Card className="w-full max-w-md">
+      <div className="m-auto w-full max-w-md z-10 relative">
+        <Card className="w-full">
         <CardHeader>
           <div className="text-center mb-2">
             <div className="inline-flex h-12 w-12 rounded-full border-[1.5px] border-[var(--color-navy)] items-center justify-center mb-4 border-dashed bg-[var(--background-offset)]">
@@ -164,6 +165,7 @@ export default function SignInPage() {
           </p>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

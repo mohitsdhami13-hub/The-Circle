@@ -71,7 +71,7 @@ export default function HomePage() {
           {}
           <div className="mt-4 text-center px-4 w-full flex flex-col items-center">
             <h1 
-              className="text-5xl sm:text-7xl md:text-8xl whitespace-nowrap leading-none font-sans font-bold tracking-tight text-[var(--foreground)] uppercase mb-6"
+              className="text-5xl sm:text-7xl md:text-8xl whitespace-nowrap leading-none font-sans font-bold text-[var(--foreground)] uppercase mb-6"
               style={{ textShadow: "8px 8px 0px var(--color-amber)" }}
             >
               THE CIRCLE
@@ -97,13 +97,17 @@ export default function HomePage() {
         </div>
 
         {}
-        <div className="w-full flex flex-col sm:flex-row justify-between items-center sm:items-end px-4 sm:px-8 md:px-12 pb-4 md:pb-8 md:absolute md:bottom-0 md:left-0 z-20 font-mono text-[10px] tracking-widest text-[var(--foreground)] uppercase gap-2 text-center sm:text-left">
-          <p>PATTERN REPEATS INDEFINITELY</p>
-          <div className="flex-1 text-center flex flex-col">
-            <p>NO CURRENCY. ONLY CIRCUITS.</p>
-            <p className="mt-1">YOUR SKILLS ARE THE CURRENCY.</p>
+        <div className="w-full flex flex-col sm:flex-row justify-between items-center sm:items-end px-4 sm:px-8 md:px-12 pb-4 md:pb-8 mt-auto z-20 font-mono text-[10px] tracking-widest text-[var(--foreground)] uppercase gap-4 text-center sm:text-left">
+          <div className="hidden sm:block">
+            <p>PATTERN REPEATS INDEFINITELY</p>
           </div>
-          <p>LOOP CLOSES WHEN VALUE RETURNS</p>
+          <div className="text-center">
+            <p>NO CURRENCY. ONLY CIRCUITS.</p>
+            <p>YOUR SKILLS ARE THE CURRENCY.</p>
+          </div>
+          <div className="hidden sm:block text-right">
+            <p>LOOP CLOSES WHEN VALUE RETURNS</p>
+          </div>
         </div>
       </div>
   );
