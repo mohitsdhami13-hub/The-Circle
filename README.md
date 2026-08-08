@@ -66,11 +66,11 @@ Open [http://localhost:3000](http://localhost:3000) to see the result.
 ---
 
 ## 🧬 Seeding the Database
-To populate the database with test users, skills, offers, and simulated trade loops (ideal for testing the 3-cycle matching engine):
+To populate a fresh database with test users, skills, offers, and simulated trade loops (ideal for testing the 3-cycle matching engine), use the canonical seed script:
 ```bash
 npx convex run seed:seedDatabase
 ```
-*(Note: See `convex/seed.ts` for details on what is generated).*
+*(Note: `convex/seed.ts` is the canonical script for generating the full demo environment).*
 
 ---
 
