@@ -35,8 +35,15 @@ export const list = query({
     }
 
     return skills.filter((s) => {
-      const lowerName = s.name.toLowerCase();
-      if (lowerName === "mota wala offer" || lowerName === "time pass") return false;
+      const lowerName = s.name.toLowerCase().trim();
+      if (
+        lowerName.includes("mola") || 
+        lowerName.includes("mota") || 
+        lowerName.includes("time pass") || 
+        lowerName.includes("massage")
+      ) {
+        return false;
+      }
       return !s.submittedBy || (user && s.submittedBy === user._id);
     });
   },

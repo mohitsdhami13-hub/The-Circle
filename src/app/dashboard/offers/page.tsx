@@ -141,7 +141,7 @@ function OffersContent() {
           {}
           <div className="absolute -left-4 top-1/2 w-2 h-px bg-[var(--color-navy)] -translate-y-1/2 hidden sm:block" />
           <h1 
-            className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight"
+            className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase"
             style={{ textShadow: "2px 2px 0px var(--color-coral)" }}
           >
             MY OFFERS
