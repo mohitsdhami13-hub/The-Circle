@@ -90,8 +90,21 @@ export const listMine = query({
 export const listAllUnlocked = query({
   args: {},
   handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    let currentUserId = null;
+    if (identity) {
+      const user = await ctx.db
+        .query("users")
+        .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+        .first();
+      if (user) currentUserId = user._id;
+    }
+
     const offers = await ctx.db.query("offers").collect();
-    const unlockedOffers = offers.filter((o) => !o.locked);
+    let unlockedOffers = offers.filter((o) => !o.locked);
+    if (currentUserId) {
+      unlockedOffers = unlockedOffers.filter((o) => o.userId !== currentUserId);
+    }
     
     // Find bound offers
     const allLoops = await ctx.db.query("tradeLoops").collect();

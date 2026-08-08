@@ -105,7 +105,20 @@ export const remove = mutation({
 export const listLiveWall = query({
   args: {},
   handler: async (ctx) => {
-    const wants = await ctx.db.query("wants").collect();
+    const identity = await ctx.auth.getUserIdentity();
+    let currentUserId = null;
+    if (identity) {
+      const user = await ctx.db
+        .query("users")
+        .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+        .first();
+      if (user) currentUserId = user._id;
+    }
+
+    let wants = await ctx.db.query("wants").collect();
+    if (currentUserId) {
+      wants = wants.filter((w) => w.userId !== currentUserId);
+    }
     
     
     const allLoops = await ctx.db.query("tradeLoops").collect();

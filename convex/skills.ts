@@ -34,7 +34,11 @@ export const list = query({
       skills = await ctx.db.query("skills").collect();
     }
 
-    return skills.filter((s) => !s.submittedBy || (user && s.submittedBy === user._id));
+    return skills.filter((s) => {
+      const lowerName = s.name.toLowerCase();
+      if (lowerName === "mota wala offer" || lowerName === "time pass") return false;
+      return !s.submittedBy || (user && s.submittedBy === user._id);
+    });
   },
 });
 

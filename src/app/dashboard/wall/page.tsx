@@ -11,7 +11,7 @@ import Link from "next/link";
 import { Id } from "../../../../convex/_generated/dataModel";
 
 export default function TheWallPage() {
-  const [activeTab, setActiveTab] = useState<"live" | "unsent" | "offers">("live");
+  const [activeTab, setActiveTab] = useState<"requests" | "unsent" | "offers">("requests");
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
@@ -31,10 +31,10 @@ export default function TheWallPage() {
         </div>
         <div className="flex border-2 border-[var(--foreground)] tech-shadow bg-[var(--background-highlight)]">
           <button 
-            className={`px-4 py-1.5 font-mono text-sm font-bold uppercase transition-colors ${activeTab === 'live' ? 'bg-[var(--foreground)] text-[var(--background)]' : 'text-[var(--foreground)] hover:bg-[var(--background-offset)]'}`}
-            onClick={() => setActiveTab('live')}
+            className={`px-4 py-1.5 font-mono text-sm font-bold uppercase transition-colors ${activeTab === 'requests' ? 'bg-[var(--foreground)] text-[var(--background)]' : 'text-[var(--foreground)] hover:bg-[var(--background-offset)]'}`}
+            onClick={() => setActiveTab('requests')}
           >
-            Live
+            Requests
           </button>
           <div className="w-px bg-[var(--foreground)]" />
           <button 
@@ -53,7 +53,7 @@ export default function TheWallPage() {
         </div>
       </div>
 
-      {activeTab === "live" ? <LiveTab /> : activeTab === "offers" ? <OffersTab /> : <UnsentTab />}
+      {activeTab === "requests" ? <LiveTab /> : activeTab === "offers" ? <OffersTab /> : <UnsentTab />}
     </div>
   );
 }
