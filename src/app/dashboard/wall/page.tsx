@@ -20,8 +20,7 @@ export default function TheWallPage() {
           {}
           <div className="absolute -left-4 top-1/2 w-2 h-px bg-[var(--color-navy)] -translate-y-1/2 hidden sm:block" />
           <h1 
-            className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase"
-            style={{ textShadow: "2px 2px 0px var(--color-coral)" }}
+            className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase drop-shadow-[2px_2px_0px_var(--color-coral)]"
           >
             THE WALL
           </h1>
