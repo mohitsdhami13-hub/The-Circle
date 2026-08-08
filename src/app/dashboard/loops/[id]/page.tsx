@@ -316,8 +316,8 @@ export default function LoopDetailPage() {
                   placeholder="Add notes about this trade..."
                 />
               </div>
-              <div className="flex gap-4 items-end">
-                <div className="flex-1">
+              <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
+                <div className="flex-1 w-full sm:w-auto">
                   <label className="block font-mono text-xs font-bold text-[var(--color-navy)] uppercase mb-2">Status Tag</label>
                   <select 
                     value={tag}
@@ -331,7 +331,7 @@ export default function LoopDetailPage() {
                     <option value="resolved">Resolved</option>
                   </select>
                 </div>
-                <Button onClick={handleSaveNotes} isLoading={isSavingNotes} className="bg-[var(--color-navy)] hover:bg-[var(--color-navy-light)] text-[var(--background)] font-bold tracking-widest text-sm uppercase rounded-none border-2 border-transparent hover:border-current transition-all px-8 h-[46px]">
+                <Button onClick={handleSaveNotes} isLoading={isSavingNotes} className="w-full sm:w-auto bg-[var(--color-navy)] hover:bg-[var(--color-navy-light)] text-[var(--background)] font-bold tracking-widest text-sm uppercase rounded-none border-2 border-transparent hover:border-current transition-all px-8 h-[44px] sm:h-[46px]">
                   [ SAVE ]
                 </Button>
               </div>

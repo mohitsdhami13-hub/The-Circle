@@ -65,7 +65,7 @@ function renderTwoCycle(
   const offset = 25; // Parallel offset for the two straight lines
 
   return (
-    <div className="flex justify-center w-full aspect-[4/3] md:aspect-[21/9] max-h-[400px]">
+    <div className="flex justify-center w-full aspect-[4/3] md:aspect-[21/9] max-h-[400px] transition-all duration-300">
       <svg viewBox="0 0 700 350" className="w-full h-full drop-shadow-md overflow-visible" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto-start-reverse">
@@ -132,7 +132,7 @@ function renderThreeCycle(
   const arrowGap = 15;
 
   return (
-    <div className="flex justify-center w-full aspect-square md:aspect-video max-h-[450px]">
+    <div className="flex justify-center w-full aspect-square md:aspect-video max-h-[450px] transition-all duration-300">
       <svg viewBox="0 0 700 520" className="w-full h-full drop-shadow-md overflow-visible" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto-start-reverse">

@@ -160,7 +160,7 @@ function WantsContent() {
               />
 
               {skillId === "new" && (
-                <div className="grid grid-cols-2 gap-4 rounded border-2 border-dashed border-[var(--border)] p-4 bg-[var(--background-offset)]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded border-2 border-dashed border-[var(--border)] p-4 bg-[var(--background-offset)]">
                   <Input
                     id="custom-skill-name"
                     label="New Skill Name"
@@ -186,7 +186,7 @@ function WantsContent() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="block font-mono text-sm font-bold uppercase tracking-wider text-[var(--color-navy)]">
                     Effort ({formatEffort(effortUnits)})
@@ -270,7 +270,7 @@ function WantsContent() {
               <CardContent className="py-5">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
                       <h3 className="font-bold font-mono text-lg text-[var(--color-navy)] tracking-tight uppercase">
                         {want.skill?.name ?? "Unknown Skill"}
                       </h3>
@@ -284,7 +284,7 @@ function WantsContent() {
                       </span>
                     </div>
                     <p className="text-sm font-sans text-[var(--color-navy-light)] mb-3">{want.description}</p>
-                    <div className="flex items-center gap-4 text-xs font-mono font-bold text-[var(--color-navy-light)]">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs font-mono font-bold text-[var(--color-navy-light)]">
                       <span className="flex items-center gap-1">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />

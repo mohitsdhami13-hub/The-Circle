@@ -78,15 +78,15 @@ export default function HomePage() {
             </h1>
             
             {}
-            <div className="flex gap-4 mt-6 bg-[var(--background)] p-4 border-2 border-[var(--foreground)] tech-shadow">
-              <Link href="/auth/sign-in">
-                <Button variant="secondary" className="px-8 py-3 bg-[var(--background)] border-2 border-[var(--foreground)]">
+            <div className="flex flex-col sm:flex-row gap-4 mt-6 bg-[var(--background)] p-4 border-2 border-[var(--foreground)] tech-shadow w-full sm:w-auto">
+              <Link href="/auth/sign-in" className="w-full sm:w-auto">
+                <Button variant="secondary" className="w-full sm:w-auto px-8 py-3 bg-[var(--background)] border-2 border-[var(--foreground)]">
                   SIGN IN
                 </Button>
               </Link>
-              <Link href="/auth/sign-up">
+              <Link href="/auth/sign-up" className="w-full sm:w-auto">
                 <Button 
-                  className="px-8 py-3 bg-[var(--color-teal)] text-[var(--background)] border-2 border-[var(--foreground)] hover:translate-y-[2px] hover:translate-x-[2px] hover:shadow-none transition-all"
+                  className="w-full sm:w-auto px-8 py-3 bg-[var(--color-teal)] text-[var(--background)] border-2 border-[var(--foreground)] hover:translate-y-[2px] hover:translate-x-[2px] hover:shadow-none transition-all"
                   style={{ boxShadow: "4px 4px 0px var(--color-coral)" }}
                 >
                   JOIN NETWORK

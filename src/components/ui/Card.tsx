@@ -27,7 +27,7 @@ Card.displayName = "Card";
 
 const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("px-6 pt-6 pb-2", className)} {...props} />
+    <div ref={ref} className={cn("px-4 sm:px-6 pt-4 sm:pt-6 pb-2", className)} {...props} />
   )
 );
 CardHeader.displayName = "CardHeader";
@@ -45,7 +45,7 @@ CardTitle.displayName = "CardTitle";
 
 const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("px-6 pb-6 pt-2", className)} {...props} />
+    <div ref={ref} className={cn("px-4 sm:px-6 pb-4 sm:pb-6 pt-2", className)} {...props} />
   )
 );
 CardContent.displayName = "CardContent";

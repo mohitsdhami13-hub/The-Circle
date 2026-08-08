@@ -141,7 +141,7 @@ export default function ProfilePage() {
                   </span>
                 </button>
                 {showEmojiPicker && (
-                  <div className="grid grid-cols-8 gap-2 p-3 border-2 border-[var(--border)] bg-[var(--background)] max-w-sm">
+                  <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 p-3 border-2 border-[var(--border)] bg-[var(--background)] max-w-sm">
                     {EMOJI_OPTIONS.map((emoji) => (
                       <button
                         key={emoji}
@@ -340,7 +340,7 @@ export default function ProfilePage() {
       </Card>
 
       {}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <Card>
           <CardContent className="pt-6 text-center">
             <p className="text-2xl font-mono font-bold text-[var(--color-navy)]">

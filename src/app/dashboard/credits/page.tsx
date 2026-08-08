@@ -72,7 +72,7 @@ export default function CreditsPage() {
             </div>
           </div>
 
-          <div className="mt-6 flex justify-center gap-4 font-mono text-[10px] font-bold text-[var(--color-navy-light)] uppercase tracking-wider relative z-10">
+          <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 font-mono text-[10px] font-bold text-[var(--color-navy-light)] uppercase tracking-wider relative z-10">
             <span>COMPLETED TRADES: {balance?.completedTrades ?? 0}</span>
             <span>CEILING GROWS AT 1 COMPLETED TRADE</span>
           </div>

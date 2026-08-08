@@ -74,7 +74,7 @@ function LiveTab() {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
       {liveWants.map((want) => {
         const catConfig = CATEGORY_CONFIG[want.skill.category] || CATEGORY_CONFIG.misc;
         return (
@@ -173,12 +173,12 @@ function UnsentTab() {
               maxLength={200}
               className="w-full bg-[var(--background)] border border-[var(--border)] p-3 font-sans text-[var(--foreground)] rounded min-h-[100px] resize-none focus:outline-none focus:ring-2 focus:ring-[var(--color-navy)]"
             />
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-0 mt-2">
+              <div className="flex items-center gap-3 w-full sm:w-auto">
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as any)}
-                  className="font-mono text-xs uppercase p-2 border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] rounded"
+                  className="flex-1 sm:flex-none font-mono text-xs uppercase p-2 border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] rounded"
                 >
                   <option value="academic">Academic</option>
                   <option value="creative">Creative</option>
@@ -186,11 +186,11 @@ function UnsentTab() {
                   <option value="physical">Physical</option>
                   <option value="misc">Misc</option>
                 </select>
-                <span className="text-xs font-mono text-[var(--color-navy-light)]">
+                <span className="text-xs font-mono text-[var(--color-navy-light)] shrink-0">
                   {text.length}/200
                 </span>
               </div>
-              <Button type="submit" isLoading={isSubmitting}>
+              <Button type="submit" isLoading={isSubmitting} className="w-full sm:w-auto">
                 POST ANONYMOUSLY
               </Button>
             </div>
@@ -206,7 +206,7 @@ function UnsentTab() {
           No unsent thoughts yet.
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {unsentPosts.map((post) => {
             const catConfig = CATEGORY_CONFIG[post.skillCategory] || CATEGORY_CONFIG.misc;
             return (

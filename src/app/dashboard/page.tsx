@@ -333,10 +333,10 @@ function AdvisoryBanner() {
   if (!insights) return null;
 
   return (
-    <div className="mb-8 glass-card border-2 border-[var(--color-amber)] p-4 flex items-center justify-between relative overflow-hidden group hover:-translate-y-1 transition-transform">
+    <div className="mb-8 glass-card border-2 border-[var(--color-amber)] p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-0 relative overflow-hidden group hover:-translate-y-1 transition-transform">
       <div className="absolute inset-0 bg-[var(--color-amber)] opacity-5" />
-      <div className="relative z-10 flex items-center gap-4">
-        <div className="w-10 h-10 flex items-center justify-center bg-[var(--background)] border-2 border-[var(--color-amber)] text-[var(--color-amber)] rotate-3">
+      <div className="relative z-10 flex items-center gap-4 w-full sm:w-auto">
+        <div className="w-10 h-10 flex items-center justify-center bg-[var(--background)] border-2 border-[var(--color-amber)] text-[var(--color-amber)] rotate-3 shrink-0">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -348,7 +348,7 @@ function AdvisoryBanner() {
           </p>
         </div>
       </div>
-      <Link href="/dashboard/offers" className="relative z-10 px-4 py-2 border-2 border-[var(--color-amber)] bg-[var(--color-amber)] text-[var(--background)] font-mono text-xs font-bold uppercase hover:bg-[var(--background)] hover:text-[var(--color-amber)] transition-colors">
+      <Link href="/dashboard/offers" className="w-full sm:w-auto text-center relative z-10 px-4 py-2 border-2 border-[var(--color-amber)] bg-[var(--color-amber)] text-[var(--background)] font-mono text-xs font-bold uppercase hover:bg-[var(--background)] hover:text-[var(--color-amber)] transition-colors">
         Create Offer
       </Link>
     </div>

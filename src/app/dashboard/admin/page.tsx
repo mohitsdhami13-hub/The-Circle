@@ -51,7 +51,7 @@ export default function AdminPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+            <div className="space-y-4 max-h-[50vh] sm:max-h-[600px] overflow-y-auto pr-2">
               {adminData.loops.map((loop) => (
                 <div key={loop._id} className="p-4 border-[1.5px] border-[var(--border)] bg-[var(--background-offset)] flex justify-between items-center">
                   <div>
@@ -76,12 +76,12 @@ export default function AdminPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+            <div className="space-y-4 max-h-[50vh] sm:max-h-[600px] overflow-y-auto pr-2">
               {adminData.balances.map((balance, i) => (
                 <div key={i} className="p-4 border-[1.5px] border-[var(--border)] bg-[var(--background-offset)] flex justify-between items-center">
-                  <div>
-                    <span className="font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight">{balance.userName}</span>
-                    <p className="text-xs text-stone-500 font-mono mt-1">{balance.userEmail}</p>
+                  <div className="min-w-0 flex-1 mr-4">
+                    <span className="font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight block truncate">{balance.userName}</span>
+                    <p className="text-xs text-stone-500 font-mono mt-1 truncate">{balance.userEmail}</p>
                   </div>
                   <div className="font-mono font-bold text-lg text-[var(--color-navy)]">
                     {balance.balance}
@@ -107,28 +107,28 @@ export default function AdminPage() {
               ) : (
                 escalatedPosts.map((post) => (
                   <div key={post._id} className="p-4 border-[1.5px] border-[var(--border)] bg-[var(--background-offset)]">
-                    <div className="flex justify-between items-start mb-2">
-                      <div>
-                        <span className="font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight">{post.authorName}</span>
-                        <span className="text-xs text-stone-500 font-mono ml-2">({post.authorEmail})</span>
+                    <div className="flex flex-wrap sm:flex-nowrap justify-between items-start mb-2 gap-2">
+                      <div className="min-w-0 flex-1 mr-2">
+                        <span className="font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight truncate block sm:inline">{post.authorName}</span>
+                        <span className="text-xs text-stone-500 font-mono sm:ml-2 truncate block sm:inline">({post.authorEmail})</span>
                       </div>
                       <Badge variant="warning">ESCALATED</Badge>
                     </div>
                     <p className="text-sm text-[var(--color-navy)] mb-2 font-mono">"{post.text}"</p>
-                    <div className="flex justify-between items-center mt-4">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mt-4 gap-3 sm:gap-0">
                       <p className="text-xs text-[var(--color-navy-light)] uppercase tracking-widest font-mono font-bold">
                         [ POSTED {formatRelativeTime(post.createdAt)} ]
                       </p>
                       <div className="flex gap-2">
                         <button 
                           onClick={() => handleResolve(post._id, "visible")}
-                          className="px-3 py-1.5 text-xs font-mono font-bold uppercase border-2 border-[var(--color-navy)] bg-[var(--color-teal)] text-[var(--background)] hover:bg-[var(--color-navy)] transition-colors tech-shadow-sm"
+                          className="flex-1 sm:flex-none px-3 py-1.5 text-xs font-mono font-bold uppercase border-2 border-[var(--color-navy)] bg-[var(--color-teal)] text-[var(--background)] hover:bg-[var(--color-navy)] transition-colors tech-shadow-sm"
                         >
                           Keep Visible
                         </button>
                         <button 
                           onClick={() => handleResolve(post._id, "removed")}
-                          className="px-3 py-1.5 text-xs font-mono font-bold uppercase border-2 border-[var(--color-navy)] bg-[var(--color-danger)] text-white hover:bg-[var(--color-navy)] transition-colors tech-shadow-sm"
+                          className="flex-1 sm:flex-none px-3 py-1.5 text-xs font-mono font-bold uppercase border-2 border-[var(--color-navy)] bg-[var(--color-danger)] text-white hover:bg-[var(--color-navy)] transition-colors tech-shadow-sm"
                         >
                           Remove Post
                         </button>
