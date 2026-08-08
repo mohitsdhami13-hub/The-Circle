@@ -24,15 +24,29 @@ export default function SignInPage() {
     setIsJudgeLoading(true);
     setError("");
     try {
-      const result = await authClient.signIn.email({
-        email: "judge@thecircle.demo",
-        password: "REPLACE_WITH_ACTUAL_DEMO_PASSWORD",
+      const email = "judge@thecircle.demo";
+      const password = "JudgeHackathon2026!";
+
+      let result = await authClient.signIn.email({
+        email,
+        password,
       });
+
       if (result.error) {
-        setError(result.error.message ?? "Judge login failed.");
-      } else {
-        router.push("/dashboard");
+        // If sign-in fails, attempt to sign up automatically
+        const signUpResult = await authClient.signUp.email({
+          email,
+          password,
+          name: "Hackathon Judge",
+        });
+
+        if (signUpResult.error) {
+          setError(signUpResult.error.message ?? "Judge login failed.");
+          return;
+        }
       }
+      
+      router.push("/dashboard");
     } catch (err: any) {
       setError(err.message ?? "An unexpected error occurred.");
     } finally {
