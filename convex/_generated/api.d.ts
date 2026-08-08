@@ -9,6 +9,7 @@
  */
 
 import type * as advisory from "../advisory.js";
+import type * as assignRoles from "../assignRoles.js";
 import type * as auth from "../auth.js";
 import type * as chains from "../chains.js";
 import type * as comments from "../comments.js";
@@ -24,6 +25,7 @@ import type * as matching_types from "../matching/types.js";
 import type * as network from "../network.js";
 import type * as offers from "../offers.js";
 import type * as ratings from "../ratings.js";
+import type * as roles from "../roles.js";
 import type * as seed from "../seed.js";
 import type * as seedHack from "../seedHack.js";
 import type * as seedMaze from "../seedMaze.js";
@@ -44,6 +46,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   advisory: typeof advisory;
+  assignRoles: typeof assignRoles;
   auth: typeof auth;
   chains: typeof chains;
   comments: typeof comments;
@@ -59,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   network: typeof network;
   offers: typeof offers;
   ratings: typeof ratings;
+  roles: typeof roles;
   seed: typeof seed;
   seedHack: typeof seedHack;
   seedMaze: typeof seedMaze;

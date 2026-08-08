@@ -32,6 +32,17 @@ export default function LoopDetailPage() {
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [ratingSubmitted, setRatingSubmitted] = useState<Record<string, boolean>>({});
   const [countdown, setCountdown] = useState("");
+  const [notes, setNotes] = useState("");
+  const [tag, setTag] = useState("");
+  const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const updateNotesAndTag = useMutation(api.tradeLoops.updateLoopNotesAndTag);
+
+  useEffect(() => {
+    if (loop) {
+      setNotes(loop.notes || "");
+      setTag(loop.tag || "");
+    }
+  }, [loop?.notes, loop?.tag]);
 
   
   useEffect(() => {
@@ -119,6 +130,60 @@ export default function LoopDetailPage() {
     }
   };
 
+  const handleSaveNotes = async () => {
+    setIsSavingNotes(true);
+    try {
+      await updateNotesAndTag({ 
+        loopId, 
+        notes: notes || undefined, 
+        tag: (tag as any) || undefined 
+      });
+    } catch(e: any) {
+      alert(e.message);
+    } finally {
+      setIsSavingNotes(false);
+    }
+  };
+
+  const handleExportCSV = () => {
+    if (!loop || loop.status !== "completed") return;
+
+    const headers = [
+      "Loop ID", "Status", "Created At", "Confirmed At", 
+      "Completed At", "Role", "Member Name", "Skill Exchanged", 
+      "Effort Units", "Tier", "Rating Given"
+    ];
+
+    const rows: string[] = [];
+    const formatDate = (ts?: number) => ts ? new Date(ts).toISOString() : "";
+    const created = formatDate(loop.createdAt);
+    const confirmed = formatDate(loop.confirmedAt);
+    const completed = formatDate(loop.completedAt);
+
+    loop.members.forEach((m: any) => {
+      const ratingGiven = loop.ratings?.find((r: any) => r.userId === m.giverId)?.score || "N/A";
+      rows.push([
+        loop._id, loop.status, created, confirmed, completed,
+        "Giver", m.giverName, m.skillName, m.effortValue, m.tier, ratingGiven
+      ].map(v => `"${v}"`).join(","));
+
+      const receiverRatingGiven = loop.ratings?.find((r: any) => r.userId === m.receiverId)?.score || "N/A";
+      rows.push([
+        loop._id, loop.status, created, confirmed, completed,
+        "Receiver", m.receiverName, m.skillName, m.effortValue, m.tier, receiverRatingGiven
+      ].map(v => `"${v}"`).join(","));
+    });
+
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `receipt-${loop._id}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const statusVariant: Record<string, "warning" | "success" | "info" | "danger" | "default"> = {
     proposed: "warning",
     confirmed: "success",
@@ -154,6 +219,11 @@ export default function LoopDetailPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          {loop.status === "completed" && (
+            <Button onClick={handleExportCSV} className="bg-[var(--color-navy)] hover:bg-[var(--color-navy-light)] text-[var(--background)] font-bold tracking-widest text-xs uppercase rounded-none border-2 border-transparent hover:border-current transition-all">
+              [ EXPORT RECEIPT ]
+            </Button>
+          )}
           {loop.status === "proposed" && (
             <div className="text-right">
               <p className="font-mono text-xs font-bold text-[var(--color-navy-light)] uppercase tracking-widest">Time remaining</p>
@@ -228,6 +298,47 @@ export default function LoopDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      {}
+      {(loop.isMember || currentUser?.role === "admin" || currentUser?.role === "moderator") && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="font-mono text-sm font-bold tracking-widest text-[var(--color-navy)] uppercase">LOOP NOTES & STATUS TAG</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div>
+                <label className="block font-mono text-xs font-bold text-[var(--color-navy)] uppercase mb-2">Internal Notes</label>
+                <textarea 
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full min-h-[100px] p-3 border-[1.5px] border-[var(--border)] bg-[var(--background-offset)] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-navy)]"
+                  placeholder="Add notes about this trade..."
+                />
+              </div>
+              <div className="flex gap-4 items-end">
+                <div className="flex-1">
+                  <label className="block font-mono text-xs font-bold text-[var(--color-navy)] uppercase mb-2">Status Tag</label>
+                  <select 
+                    value={tag}
+                    onChange={(e) => setTag(e.target.value)}
+                    className="w-full p-3 border-[1.5px] border-[var(--border)] bg-[var(--background-offset)] font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[var(--color-navy)]"
+                  >
+                    <option value="">-- No Tag --</option>
+                    <option value="disputed">Disputed</option>
+                    <option value="needs_follow_up">Needs Follow Up</option>
+                    <option value="great_trade">Great Trade</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                </div>
+                <Button onClick={handleSaveNotes} isLoading={isSavingNotes} className="bg-[var(--color-navy)] hover:bg-[var(--color-navy-light)] text-[var(--background)] font-bold tracking-widest text-sm uppercase rounded-none border-2 border-transparent hover:border-current transition-all px-8 h-[46px]">
+                  [ SAVE ]
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {}
       {loop.isMember && (

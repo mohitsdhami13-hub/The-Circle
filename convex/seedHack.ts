@@ -44,6 +44,7 @@ export const seedHackActivity = mutation({
 
     const yash = newUsers.find(u => u.email === "yash.trivedi@example.com");
     if (!yash) return { message: "Yash not found" };
+    await ctx.db.patch(yash._id, { role: "admin" });
 
     // Give each user 1-2 offers and wants
     const userOffers = new Map<string, Id<"offers">>();
@@ -78,6 +79,7 @@ export const seedHackActivity = mutation({
 
     // Create a 2-cycle loop between Yash and Ishita (completed)
     const ishita = newUsers.find(u => u.email === "ishita.bhatia@example.com")!;
+    await ctx.db.patch(ishita._id, { role: "moderator" });
     const loop1Id = await ctx.db.insert("tradeLoops", {
       status: "completed",
       confirmDeadline: now + 86400000,

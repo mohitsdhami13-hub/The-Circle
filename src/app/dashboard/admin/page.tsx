@@ -1,0 +1,87 @@
+"use client";
+
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { Spinner } from "@/components/ui/Spinner";
+import { formatRelativeTime } from "@/lib/utils";
+
+export default function AdminPage() {
+  const currentUser = useQuery(api.users.currentUser);
+  const adminData = useQuery(api.roles.getAdminData, currentUser?.role === "admin" ? {} : "skip");
+
+  if (currentUser === undefined) {
+    return <div className="flex justify-center p-8"><Spinner size="lg" /></div>;
+  }
+
+  if (currentUser === null || currentUser.role !== "admin") {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8 text-center text-red-500 font-mono font-bold">
+        UNAUTHORIZED ACCESS
+      </div>
+    );
+  }
+
+  if (adminData === undefined) {
+    return <div className="flex justify-center p-8"><Spinner size="lg" /></div>;
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8">
+      <h1 className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight mb-6">
+        Admin Dashboard
+      </h1>
+      
+      <div className="grid md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-mono text-sm font-bold tracking-widest text-[var(--color-navy)] uppercase">
+              Platform Trade Loops ({adminData.loops.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+              {adminData.loops.map((loop) => (
+                <div key={loop._id} className="p-4 border-[1.5px] border-[var(--border)] bg-[var(--background-offset)] flex justify-between items-center">
+                  <div>
+                    <span className="font-mono text-xs font-bold text-[var(--color-navy)] uppercase tracking-tight">ID: {loop._id}</span>
+                    <p className="text-xs text-stone-500 uppercase tracking-widest font-mono mt-1 font-bold">
+                      [ {formatRelativeTime(loop.createdAt)} ]
+                    </p>
+                  </div>
+                  <Badge variant={loop.status === "completed" ? "info" : loop.status === "confirmed" ? "success" : "warning"}>
+                    {loop.status.toUpperCase()}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-mono text-sm font-bold tracking-widest text-[var(--color-navy)] uppercase">
+              User Credit Balances
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+              {adminData.balances.map((balance, i) => (
+                <div key={i} className="p-4 border-[1.5px] border-[var(--border)] bg-[var(--background-offset)] flex justify-between items-center">
+                  <div>
+                    <span className="font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight">{balance.userName}</span>
+                    <p className="text-xs text-stone-500 font-mono mt-1">{balance.userEmail}</p>
+                  </div>
+                  <div className="font-mono font-bold text-lg text-[var(--color-navy)]">
+                    {balance.balance}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -52,6 +52,7 @@ export default defineSchema({
     isSeeded: v.boolean(), 
     universityDomain: v.optional(v.string()), 
     collegeId: v.optional(v.string()), 
+    role: v.optional(v.union(v.literal("student"), v.literal("moderator"), v.literal("admin"))),
     createdAt: v.number(),
   })
     .index("by_token", ["tokenIdentifier"])
@@ -115,6 +116,17 @@ export default defineSchema({
   tradeLoops: defineTable({
     status: loopStatus,
     confirmDeadline: v.number(), 
+    notes: v.optional(v.string()),
+    tag: v.optional(
+      v.union(
+        v.literal("disputed"),
+        v.literal("needs_follow_up"),
+        v.literal("great_trade"),
+        v.literal("resolved")
+      )
+    ),
+    confirmedAt: v.optional(v.number()),
+    completedAt: v.optional(v.number()),
     createdAt: v.number(),
   })
     .index("by_status", ["status"]),

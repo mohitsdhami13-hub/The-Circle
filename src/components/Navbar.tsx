@@ -66,6 +66,15 @@ export function Navbar() {
   const displayName = currentUser?.nickname || currentUser?.name || user?.name || "User";
   const avatarEmoji = currentUser?.avatarEmoji;
   const avatarInitial = (currentUser?.name ?? user?.name ?? "?")[0]?.toUpperCase();
+  const userRole = currentUser?.role;
+
+  const dynamicNavLinks = [...NAV_LINKS];
+  if (userRole === "moderator" || userRole === "admin") {
+    dynamicNavLinks.push({ href: "/dashboard/moderation", label: "Moderation" });
+  }
+  if (userRole === "admin") {
+    dynamicNavLinks.push({ href: "/dashboard/admin", label: "Admin" });
+  }
 
   return (
     <>
@@ -91,7 +100,7 @@ export function Navbar() {
             {}
             {isAuthenticated && (
               <div className="hidden md:flex items-center gap-6">
-                {NAV_LINKS.map((link) => (
+                {dynamicNavLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
@@ -224,7 +233,7 @@ export function Navbar() {
             <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
               {isAuthenticated ? (
                 <>
-                  {NAV_LINKS.map((link) => (
+                  {dynamicNavLinks.map((link) => (
                     <Link
                       key={link.href}
                       href={link.href}

@@ -130,7 +130,7 @@ export const confirmMembership = mutation({
     const allConfirmed = updatedMembers.every((m) => m.confirmed);
 
     if (allConfirmed) {
-      await ctx.db.patch(loopId, { status: "confirmed" });
+      await ctx.db.patch(loopId, { status: "confirmed", confirmedAt: Date.now() });
     }
 
     return { allConfirmed };
@@ -225,7 +225,7 @@ export const completeLoop = mutation({
     );
     if (!isMember) throw new Error("You are not a member of this loop");
 
-    await ctx.db.patch(loopId, { status: "completed" });
+    await ctx.db.patch(loopId, { status: "completed", completedAt: Date.now() });
 
     const participantIds = new Set<string>();
     for (const m of members) {
@@ -359,6 +359,7 @@ export const getLoop = query({
         const giver = await ctx.db.get(m.giverId);
         const receiver = await ctx.db.get(m.receiverId);
         const skill = await ctx.db.get(m.skillId);
+        const offer = await ctx.db.get(m.offerId);
 
         
         const showContact = loop.status === "confirmed" || loop.status === "completed";
@@ -373,9 +374,15 @@ export const getLoop = query({
           receiverReputation: receiver?.reputation ?? 5.0,
           skillName: skill?.name ?? "Unknown",
           skillCategory: skill?.category ?? "misc",
+          tier: offer?.tier ?? "general",
         };
       })
     );
+
+    const loopRatings = await ctx.db
+      .query("ratings")
+      .withIndex("by_loop_rater", (q) => q.eq("loopId", loopId))
+      .collect();
 
     
     const myConfirmation = user
@@ -388,6 +395,7 @@ export const getLoop = query({
       isMember,
       myConfirmation,
       showContacts: loop.status === "confirmed" || loop.status === "completed",
+      ratings: loopRatings,
     };
   },
 });
@@ -454,5 +462,52 @@ export const expireLoops = internalMutation({
     }
 
     return { expiredCount };
+  },
+});
+
+export const updateLoopNotesAndTag = mutation({
+  args: {
+    loopId: v.id("tradeLoops"),
+    notes: v.optional(v.string()),
+    tag: v.optional(
+      v.union(
+        v.literal("disputed"),
+        v.literal("needs_follow_up"),
+        v.literal("great_trade"),
+        v.literal("resolved")
+      )
+    ),
+  },
+  handler: async (ctx, { loopId, notes, tag }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .first();
+    if (!user) throw new Error("User not found");
+
+    const loop = await ctx.db.get(loopId);
+    if (!loop) throw new Error("Loop not found");
+
+    const members = await ctx.db
+      .query("tradeLoopMembers")
+      .withIndex("by_loop", (q) => q.eq("loopId", loopId))
+      .collect();
+
+    const isMember = members.some(
+      (m) => m.giverId === user._id || m.receiverId === user._id
+    );
+
+    if (!isMember && user.role !== "admin" && user.role !== "moderator") {
+      throw new Error("Not authorized to update this loop");
+    }
+
+    const patch: { notes?: string; tag?: any } = {};
+    if (notes !== undefined) patch.notes = notes;
+    if (tag !== undefined) patch.tag = tag;
+
+    await ctx.db.patch(loopId, patch);
   },
 });
