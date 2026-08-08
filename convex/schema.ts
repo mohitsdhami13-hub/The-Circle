@@ -100,7 +100,7 @@ export default defineSchema({
     userId: v.id("users"), 
     skillCategory: skillCategory,
     text: v.string(), 
-    status: v.union(v.literal("visible"), v.literal("reported"), v.literal("removed")),
+    status: v.union(v.literal("visible"), v.literal("reported"), v.literal("escalated"), v.literal("removed")),
     createdAt: v.number(),
   }).index("by_status", ["status"]),
 

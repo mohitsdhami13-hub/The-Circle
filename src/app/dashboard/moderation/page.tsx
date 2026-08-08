@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -12,6 +12,15 @@ export default function ModerationPage() {
   const reportedPosts = useQuery(api.roles.getReportedPosts, 
     (currentUser?.role === "moderator" || currentUser?.role === "admin") ? {} : "skip"
   );
+  const escalate = useMutation(api.roles.escalatePost);
+
+  const handleEscalate = async (postId: any) => {
+    try {
+      await escalate({ postId });
+    } catch (e) {
+      console.error("Failed to escalate post:", e);
+    }
+  };
 
   if (currentUser === undefined) {
     return <div className="flex justify-center p-8"><Spinner size="lg" /></div>;
@@ -55,9 +64,17 @@ export default function ModerationPage() {
                     <Badge variant="danger">REPORTED</Badge>
                   </div>
                   <p className="text-sm text-[var(--color-navy)] mb-2 font-mono">"{post.text}"</p>
-                  <p className="text-xs text-[var(--color-navy-light)] uppercase tracking-widest font-mono font-bold">
-                    [ POSTED {formatRelativeTime(post.createdAt)} ]
-                  </p>
+                  <div className="flex justify-between items-center mt-4">
+                    <p className="text-xs text-[var(--color-navy-light)] uppercase tracking-widest font-mono font-bold">
+                      [ POSTED {formatRelativeTime(post.createdAt)} ]
+                    </p>
+                    <button 
+                      onClick={() => handleEscalate(post._id)}
+                      className="px-3 py-1.5 text-xs font-mono font-bold uppercase border-2 border-[var(--color-navy)] bg-[var(--color-coral)] text-[var(--color-beige)] hover:bg-[var(--color-navy)] transition-colors tech-shadow-sm"
+                    >
+                      Escalate to Admin
+                    </button>
+                  </div>
                 </div>
               ))
             )}
