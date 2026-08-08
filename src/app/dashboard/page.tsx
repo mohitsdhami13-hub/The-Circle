@@ -33,9 +33,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!authLoading) {
-      if (!isAuthenticated) {
-        router.push("/");
-      } else if (currentUser && !currentUser.universityDomain) {
+      if (currentUser && !currentUser.universityDomain) {
         const parts = currentUser.email.split("@");
         
         if (parts.length === 2 && parts[1].includes(".")) {
@@ -57,7 +55,7 @@ export default function DashboardPage() {
         }
       }
     }
-  }, [isAuthenticated, authLoading, router, currentUser, updateProfile]);
+  }, [authLoading, router, currentUser, updateProfile]);
 
   if (authLoading || (isAuthenticated && (!currentUser || !currentUser.universityDomain))) {
     return (
