@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/authClient";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
@@ -12,6 +13,13 @@ import { UniversitySelect } from "@/components/ui/UniversitySelect";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const { isAuthenticated } = useAuth();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.push("/dashboard");
+    }
+  }, [isAuthenticated, router]);
   const [name, setName] = useState("");
   const [collegeId, setCollegeId] = useState("");
   const [universityDomain, setUniversityDomain] = useState("");
@@ -42,9 +50,8 @@ export default function SignUpPage() {
 
       if (result.error) {
         setError(result.error.message ?? "Sign up failed. Please try again.");
-      } else {
-        router.push("/dashboard");
       }
+      // router.push removed - handled by useEffect
     } catch (err: any) {
       setError(err.message ?? "An unexpected error occurred.");
     } finally {
