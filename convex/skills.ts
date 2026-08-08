@@ -15,16 +15,28 @@ export const list = query({
     ),
   },
   handler: async (ctx, { category }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    let user = null;
+    if (identity) {
+      user = await ctx.db
+        .query("users")
+        .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+        .first();
+    }
+
+    let skills;
     if (category) {
-      return await ctx.db
+      skills = await ctx.db
         .query("skills")
         .withIndex("by_category", (q) => q.eq("category", category))
         .collect();
+    } else {
+      skills = await ctx.db.query("skills").collect();
     }
-    return await ctx.db.query("skills").collect();
+
+    return skills.filter((s) => !s.submittedBy || (user && s.submittedBy === user._id));
   },
 });
-
 
 export const create = mutation({
   args: {
@@ -48,13 +60,13 @@ export const create = mutation({
 
     const normalizedName = name.trim().toLowerCase();
     
-    
+    // Check if skill already exists
     const allSkills = await ctx.db.query("skills").collect();
     const existing = allSkills.find((s) => s.name.toLowerCase() === normalizedName);
 
     if (existing) return existing._id;
 
-    return await ctx.db.insert("skills", { name: name.trim(), category });
+    return await ctx.db.insert("skills", { name: name.trim(), category, submittedBy: user._id });
   },
 });
 

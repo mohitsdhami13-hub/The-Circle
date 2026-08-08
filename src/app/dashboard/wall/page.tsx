@@ -11,7 +11,7 @@ import Link from "next/link";
 import { Id } from "../../../../convex/_generated/dataModel";
 
 export default function TheWallPage() {
-  const [activeTab, setActiveTab] = useState<"live" | "unsent">("live");
+  const [activeTab, setActiveTab] = useState<"live" | "unsent" | "offers">("live");
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
@@ -38,6 +38,13 @@ export default function TheWallPage() {
           </button>
           <div className="w-px bg-[var(--foreground)]" />
           <button 
+            className={`px-4 py-1.5 font-mono text-sm font-bold uppercase transition-colors ${activeTab === 'offers' ? 'bg-[var(--foreground)] text-[var(--background)]' : 'text-[var(--foreground)] hover:bg-[var(--background-offset)]'}`}
+            onClick={() => setActiveTab('offers')}
+          >
+            Offers
+          </button>
+          <div className="w-px bg-[var(--foreground)]" />
+          <button 
             className={`px-4 py-1.5 font-mono text-sm font-bold uppercase transition-colors ${activeTab === 'unsent' ? 'bg-[var(--foreground)] text-[var(--background)]' : 'text-[var(--foreground)] hover:bg-[var(--background-offset)]'}`}
             onClick={() => setActiveTab('unsent')}
           >
@@ -46,7 +53,7 @@ export default function TheWallPage() {
         </div>
       </div>
 
-      {activeTab === "live" ? <LiveTab /> : <UnsentTab />}
+      {activeTab === "live" ? <LiveTab /> : activeTab === "offers" ? <OffersTab /> : <UnsentTab />}
     </div>
   );
 }
@@ -249,6 +256,94 @@ function UnsentTab() {
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+function OffersTab() {
+  const liveOffers = useQuery(api.offers.listAllUnlocked);
+
+  if (liveOffers === undefined) {
+    return <div className="flex justify-center py-20"><Spinner size="lg" /></div>;
+  }
+
+  if (liveOffers.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-16 text-center">
+          <h3 className="text-xl font-mono font-bold text-[var(--color-navy)] tracking-tight mb-2 uppercase">
+            NO ACTIVE OFFERS
+          </h3>
+          <p className="font-sans text-[var(--color-navy-light)]">
+            No active offers right now.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {liveOffers.map((offer: any) => {
+        const catConfig = CATEGORY_CONFIG[offer.skill.category] || CATEGORY_CONFIG.misc;
+        return (
+          <div 
+            key={offer._id} 
+            className={`tech-shadow p-5 flex flex-col justify-between ${catConfig.color}`}
+          >
+            <div>
+              <div className="font-mono font-bold text-xs mb-3 opacity-80 uppercase tracking-widest border-b border-current pb-2">
+                {catConfig.label}
+              </div>
+              <div className="font-mono font-bold text-lg mb-2 uppercase tracking-tight">
+                {offer.skill.name}
+              </div>
+              <p className="font-sans font-medium text-lg leading-snug mb-4">
+                "{offer.description}"
+              </p>
+              
+              <div className="flex items-center gap-2 text-xs font-mono font-bold opacity-80 mb-4">
+                <span>EFFORT: {offer.effortUnits}</span>
+                <span>•</span>
+                <span>TIER: {offer.tier.toUpperCase()}</span>
+              </div>
+
+              {offer.imageUrl && (
+                <div className="mb-4">
+                  <img 
+                    src={offer.imageUrl} 
+                    alt="Offer preview" 
+                    className="max-h-32 w-full object-cover rounded border border-current mix-blend-multiply opacity-90"
+                  />
+                </div>
+              )}
+            </div>
+            
+            <div className="mt-4 pt-4 border-t border-current/20 flex flex-col justify-between h-full">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full border border-current flex items-center justify-center bg-current text-[var(--background)] text-xs">
+                    {offer.owner.avatarEmoji || "👤"}
+                  </div>
+                  <span className="font-mono text-sm font-bold truncate max-w-[100px]">
+                    {offer.owner.nickname || offer.owner.name.split(' ')[0]}
+                  </span>
+                </div>
+                <div className="text-xs font-mono opacity-80">
+                  {formatRelativeTime(offer.createdAt)}
+                </div>
+              </div>
+              <Link 
+                href={`/dashboard/wants?prefillSkill=${offer.skillId}&prefillDescription=${encodeURIComponent("I need help with: " + offer.description)}`}
+                className="w-full block text-center py-2 bg-current text-[var(--background)] font-mono text-xs font-bold uppercase hover:opacity-90 transition-opacity mt-auto"
+                style={{ color: 'var(--background)', backgroundColor: 'currentColor' }}
+              >
+                <span className="mix-blend-difference text-white">I NEED THIS (CREATE ASK)</span>
+              </Link>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -91,7 +91,57 @@ export const listAllUnlocked = query({
   args: {},
   handler: async (ctx) => {
     const offers = await ctx.db.query("offers").collect();
-    return offers.filter((o) => !o.locked);
+    const unlockedOffers = offers.filter((o) => !o.locked);
+    
+    // Find bound offers
+    const allLoops = await ctx.db.query("tradeLoops").collect();
+    const activeLoopIds = new Set(
+      allLoops
+        .filter((l) => ["proposed", "confirmed", "completed"].includes(l.status))
+        .map((l) => l._id)
+    );
+
+    const boundOfferIds = new Set<string>();
+    if (activeLoopIds.size > 0) {
+      const allMembers = await ctx.db.query("tradeLoopMembers").collect();
+      for (const member of allMembers) {
+        if (activeLoopIds.has(member.loopId)) {
+          boundOfferIds.add(member.offerId as string);
+        }
+      }
+    }
+
+    const liveOffers = [];
+    for (const offer of unlockedOffers) {
+      if (boundOfferIds.has(offer._id as string)) continue;
+      
+      const skill = await ctx.db.get(offer.skillId);
+      if (!skill) continue;
+
+      const user = await ctx.db.get(offer.userId);
+      if (!user) continue;
+
+      const imageUrl = offer.imageId ? await ctx.storage.getUrl(offer.imageId) : null;
+
+      liveOffers.push({
+        _id: offer._id,
+        skillId: offer.skillId,
+        effortUnits: offer.effortUnits,
+        tier: offer.tier,
+        description: offer.description,
+        createdAt: offer.createdAt,
+        skill,
+        imageUrl,
+        owner: {
+          name: user.name,
+          nickname: user.nickname,
+          avatarEmoji: user.avatarEmoji,
+          avatarUrl: user.avatarUrl,
+        }
+      });
+    }
+
+    return liveOffers.sort((a, b) => b.createdAt - a.createdAt);
   },
 });
 

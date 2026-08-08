@@ -62,6 +62,7 @@ export default defineSchema({
   skills: defineTable({
     name: v.string(),
     category: skillCategory,
+    submittedBy: v.optional(v.id("users")),
   })
     .index("by_category", ["category"])
     .index("by_name", ["name"]),
