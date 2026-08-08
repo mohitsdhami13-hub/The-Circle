@@ -71,3 +71,14 @@ To populate the database with test users, skills, offers, and simulated trade lo
 npx convex run seed:seedDatabase
 ```
 *(Note: See `convex/seed.ts` for details on what is generated).*
+
+---
+
+## 🛡️ Recent Features Added
+- **Role-Aware Filters & Navigation**: Strict backend RBAC separating `student`, `moderator`, and `admin` roles, complete with conditional UI injection.
+- **Admin & Moderator Dashboards**: Specialized views for platform management, reporting, and loop metrics.
+- **Mod-to-Admin Escalation Workflow**: A secure pipeline allowing Moderators to review flagged content on the Wall and instantly escalate it to the Admin queue for final resolution.
+- **Internal Loop Management**: Add specific tags and private notes to your active trade loops.
+- **Trade Receipts**: One-click generation of timestamped CSV receipts for all completed trade loops.
+
+*Note: To assign demo roles to seeded accounts, run `npx convex run assignRoles:run --push` (Assigns Admin to Yash Trivedi and Mod to Ishita Bhatia).*
