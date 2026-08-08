@@ -59,7 +59,20 @@ export const currentUser = query({
 export const getUser = query({
   args: { userId: v.id("users") },
   handler: async (ctx, { userId }) => {
-    return await ctx.db.get(userId);
+    const user = await ctx.db.get(userId);
+    if (!user) return null;
+    return {
+      _id: user._id,
+      name: user.name,
+      nickname: user.nickname,
+      avatarEmoji: user.avatarEmoji,
+      avatarUrl: user.avatarUrl,
+      bio: user.bio,
+      reputation: user.reputation,
+      totalRatings: user.totalRatings,
+      completedTrades: user.completedTrades,
+      profileSkillIds: user.profileSkillIds,
+    };
   },
 });
 

@@ -18,6 +18,8 @@ export const submitRating = mutation({
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
     if (!rater) throw new Error("User not found");
+    
+    if (userId === rater._id) throw new Error("Cannot rate yourself");
 
     
     if (score < 1 || score > 5) throw new Error("Score must be between 1 and 5");

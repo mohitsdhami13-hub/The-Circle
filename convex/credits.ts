@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { getDebtCeiling } from "./matching/openChain";
 
 
@@ -49,7 +49,7 @@ export const getMyTransactions = query({
 });
 
 
-export const adjustBalance = mutation({
+export const adjustBalance = internalMutation({
   args: {
     userId: v.id("users"),
     amount: v.number(),

@@ -90,3 +90,69 @@ export const listMyChains = query({
     return myChains;
   },
 });
+
+
+export const fulfillChain = mutation({
+  args: { chainId: v.id("chains") },
+  handler: async (ctx, { chainId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .first();
+    if (!user) throw new Error("User not found");
+
+    const chain = await ctx.db.get(chainId);
+    if (!chain) throw new Error("Chain not found");
+    if (chain.status !== "open") throw new Error("Chain is not open");
+
+    const links = await ctx.db
+      .query("chainLinks")
+      .withIndex("by_chain", (q) => q.eq("chainId", chainId))
+      .collect();
+
+    const isInvolved = links.some((l) => l.giverId === user._id || l.receiverId === user._id);
+    if (!isInvolved) throw new Error("Not involved in this chain");
+
+    await ctx.db.patch(chainId, { status: "fulfilled" });
+    for (const link of links) {
+      if (link.offerId) {
+        await ctx.db.patch(link.offerId, { locked: false });
+      }
+    }
+  }
+});
+
+
+export const cancelChain = mutation({
+  args: { chainId: v.id("chains") },
+  handler: async (ctx, { chainId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .first();
+    if (!user) throw new Error("User not found");
+
+    const chain = await ctx.db.get(chainId);
+    if (!chain) throw new Error("Chain not found");
+    if (chain.status !== "open") throw new Error("Chain is not open");
+
+    const links = await ctx.db
+      .query("chainLinks")
+      .withIndex("by_chain", (q) => q.eq("chainId", chainId))
+      .collect();
+
+    const isGiver = links.some((l) => l.giverId === user._id);
+    if (!isGiver) throw new Error("Only the giver can cancel the chain");
+
+    await ctx.db.patch(chainId, { status: "expired" });
+    for (const link of links) {
+      if (link.offerId) {
+        await ctx.db.patch(link.offerId, { locked: false });
+      }
+    }
+  }
+});

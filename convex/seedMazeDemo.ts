@@ -1,7 +1,7 @@
-import { mutation } from "./_generated/server";
+import { internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 
-export const seedForMaze = mutation({
+export const seedForMaze = internalMutation({
   args: {},
   handler: async (ctx) => {
     const maze = await ctx.db

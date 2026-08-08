@@ -1,4 +1,4 @@
-import { mutation } from "./_generated/server";
+import { internalMutation } from "./_generated/server";
 
 /**
  * Seed the database with demo data for reliable matching demonstrations.
@@ -12,7 +12,7 @@ import { mutation } from "./_generated/server";
  *
  * Idempotent: checks if seed data already exists before inserting.
  */
-export const seedDatabase = mutation({
+export const seedDatabase = internalMutation({
   args: {},
   handler: async (ctx) => {
     // Check if already seeded
@@ -219,7 +219,7 @@ export const seedDatabase = mutation({
  *
  * Idempotent: skips if test users already exist.
  */
-export const seedTestUsers = mutation({
+export const seedTestUsers = internalMutation({
   args: {},
   handler: async (ctx) => {
     // Idempotency check
@@ -544,7 +544,7 @@ export const seedTestUsers = mutation({
  * Create additional active trade loops across test users.
  * These will appear on the live network graph as active connections.
  */
-export const seedActiveLoops = mutation({
+export const seedActiveLoops = internalMutation({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
