@@ -18,6 +18,27 @@ export default function SignInPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isJudgeLoading, setIsJudgeLoading] = useState(false);
+
+  const handleJudgeLogin = async () => {
+    setIsJudgeLoading(true);
+    setError("");
+    try {
+      const result = await authClient.signIn.email({
+        email: "judge@thecircle.demo",
+        password: "REPLACE_WITH_ACTUAL_DEMO_PASSWORD",
+      });
+      if (result.error) {
+        setError(result.error.message ?? "Judge login failed.");
+      } else {
+        router.push("/dashboard");
+      }
+    } catch (err: any) {
+      setError(err.message ?? "An unexpected error occurred.");
+    } finally {
+      setIsJudgeLoading(false);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
@@ -116,7 +137,7 @@ export default function SignInPage() {
             )}
 
             <div className="pt-2 space-y-3">
-              <Button type="submit" className="w-full" size="lg" isLoading={isLoading} disabled={isGoogleLoading}>
+              <Button type="submit" className="w-full" size="lg" isLoading={isLoading} disabled={isGoogleLoading || isJudgeLoading}>
                 Sign In
               </Button>
               
@@ -135,7 +156,7 @@ export default function SignInPage() {
                 className="w-full bg-[var(--background)] border-2 border-[var(--color-navy)]"
                 size="lg"
                 isLoading={isGoogleLoading}
-                disabled={isLoading}
+                disabled={isLoading || isJudgeLoading}
                 onClick={handleGoogleSignIn}
               >
                 <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
@@ -145,6 +166,18 @@ export default function SignInPage() {
                   <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
                 </svg>
                 Continue with Google
+              </Button>
+
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full bg-[var(--background)] border-2 border-[var(--color-navy)]"
+                size="lg"
+                isLoading={isJudgeLoading}
+                disabled={isLoading || isGoogleLoading}
+                onClick={handleJudgeLogin}
+              >
+                🧑‍⚖️ Continue as Judge
               </Button>
             </div>
           </form>
