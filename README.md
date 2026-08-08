@@ -75,6 +75,8 @@ npx convex run seed:seedDatabase
 ---
 
 ## 🛡️ Recent Features Added
+- **Hackathon Judge Demo Flow**: A one-click "Continue as Judge" login that automatically creates a session and can be instantly populated with realistic offers, wants, and a completed 3-way trade loop (run `npx convex run seedDemoScenario:seedJudgeAccount`).
+- **Backend Security Hardening**: Comprehensive audit resulting in strictly authenticated mutations, removal of legacy debug endpoints, and robust idempotency checks on credit/rating systems.
 - **Role-Aware Filters & Navigation**: Strict backend RBAC separating `student`, `moderator`, and `admin` roles, complete with conditional UI injection.
 - **Admin & Moderator Dashboards**: Specialized views for platform management, reporting, and loop metrics.
 - **Mod-to-Admin Escalation Workflow**: A secure pipeline allowing Moderators to review flagged content on the Wall and instantly escalate it to the Admin queue for final resolution.
