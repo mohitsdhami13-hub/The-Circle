@@ -16,6 +16,7 @@ import type * as comments from "../comments.js";
 import type * as credits from "../credits.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
+import type * as listUsers from "../listUsers.js";
 import type * as matching_effortBalance from "../matching/effortBalance.js";
 import type * as matching_graph from "../matching/graph.js";
 import type * as matching_openChain from "../matching/openChain.js";
@@ -51,6 +52,7 @@ declare const fullApi: ApiFromModules<{
   credits: typeof credits;
   crons: typeof crons;
   http: typeof http;
+  listUsers: typeof listUsers;
   "matching/effortBalance": typeof matching_effortBalance;
   "matching/graph": typeof matching_graph;
   "matching/openChain": typeof matching_openChain;
