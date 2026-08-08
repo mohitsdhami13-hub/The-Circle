@@ -12,7 +12,7 @@ export const getReportedPosts = query({
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
     
-    if (!user || (user.role !== "moderator" && user.role !== "admin")) {
+    if (!user || user.role !== "moderator") {
       throw new Error("Unauthorized");
     }
 
@@ -72,7 +72,7 @@ export const escalatePost = mutation({
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
     
-    if (!user || (user.role !== "moderator" && user.role !== "admin")) {
+    if (!user || user.role !== "moderator") {
       throw new Error("Unauthorized");
     }
 

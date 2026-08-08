@@ -69,7 +69,7 @@ export function Navbar() {
   const userRole = currentUser?.role;
 
   const dynamicNavLinks = [...NAV_LINKS];
-  if (userRole === "moderator" || userRole === "admin") {
+  if (userRole === "moderator") {
     dynamicNavLinks.push({ href: "/dashboard/moderation", label: "Moderation" });
   }
   if (userRole === "admin") {

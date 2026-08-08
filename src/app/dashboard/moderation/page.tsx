@@ -10,7 +10,7 @@ import { formatRelativeTime } from "@/lib/utils";
 export default function ModerationPage() {
   const currentUser = useQuery(api.users.currentUser);
   const reportedPosts = useQuery(api.roles.getReportedPosts, 
-    (currentUser?.role === "moderator" || currentUser?.role === "admin") ? {} : "skip"
+    (currentUser?.role === "moderator") ? {} : "skip"
   );
   const escalate = useMutation(api.roles.escalatePost);
 
@@ -26,7 +26,7 @@ export default function ModerationPage() {
     return <div className="flex justify-center p-8"><Spinner size="lg" /></div>;
   }
 
-  if (currentUser === null || (currentUser.role !== "moderator" && currentUser.role !== "admin")) {
+  if (currentUser === null || currentUser.role !== "moderator") {
     return (
       <div className="max-w-4xl mx-auto px-4 py-8 text-center text-red-500 font-mono font-bold">
         UNAUTHORIZED ACCESS
