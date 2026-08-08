@@ -187,7 +187,7 @@ export const seedHackActivity = internalMutation({
   }
 });
 
-export const seedJudgeAccount = internalMutation({
+export const purgeJudgeAccount = internalMutation({
   args: {},
   handler: async (ctx) => {
     const judgeEmail = "judge@thecircle.demo";
@@ -197,174 +197,58 @@ export const seedJudgeAccount = internalMutation({
       .first();
 
     if (!judge) {
-      throw new Error(`Judge user not found — sign up and log in as ${judgeEmail} first, then run this seed script.`);
+      return { purged: false, message: "No judge account found — already clean." };
     }
 
-    const existingOffers = await ctx.db
-      .query("offers")
-      .withIndex("by_user", (q) => q.eq("userId", judge._id))
-      .first();
-
-    if (existingOffers) {
-      return { message: "Judge account already seeded", seeded: false };
+    const asGiver = await ctx.db.query("tradeLoopMembers").withIndex("by_giver", q => q.eq("giverId", judge._id)).collect();
+    const asReceiver = await ctx.db.query("tradeLoopMembers").withIndex("by_receiver", q => q.eq("receiverId", judge._id)).collect();
+    
+    const allInvolvedMembers = [...asGiver, ...asReceiver];
+    const loopIds = Array.from(new Set(allInvolvedMembers.map(m => m.loopId)));
+    
+    let loopsDeleted = 0;
+    
+    for (const loopId of loopIds) {
+      const members = await ctx.db.query("tradeLoopMembers").withIndex("by_loop", q => q.eq("loopId", loopId)).collect();
+      for (const m of members) await ctx.db.delete(m._id);
+      
+      const ratings = await ctx.db.query("ratings").withIndex("by_loop_rater", q => q.eq("loopId", loopId)).collect();
+      for (const r of ratings) await ctx.db.delete(r._id);
+      
+      const comments = await ctx.db.query("comments").withIndex("by_loop", q => q.eq("loopId", loopId)).collect();
+      for (const c of comments) await ctx.db.delete(c._id);
+      
+      await ctx.db.delete(loopId);
+      loopsDeleted++;
     }
 
-    const allSkills = await ctx.db.query("skills").collect();
-    if (allSkills.length < 3) {
-      throw new Error("Not enough skills found. Run seedDatabase first.");
+    const offers = await ctx.db.query("offers").withIndex("by_user", q => q.eq("userId", judge._id)).collect();
+    let offersDeleted = 0;
+    for (const o of offers) {
+      await ctx.db.delete(o._id);
+      offersDeleted++;
     }
 
-    
-    const categories = Array.from(new Set(allSkills.map((s) => s.category)));
-    const selectedSkills = [];
-    for (const cat of categories) {
-      const skillInCat = allSkills.find(s => s.category === cat);
-      if (skillInCat && selectedSkills.length < 3) {
-        selectedSkills.push(skillInCat);
-      }
-    }
-    
-    while (selectedSkills.length < 3) {
-      const remaining = allSkills.find(s => !selectedSkills.some(ss => ss._id === s._id));
-      if (remaining) selectedSkills.push(remaining);
+    const wants = await ctx.db.query("wants").withIndex("by_user", q => q.eq("userId", judge._id)).collect();
+    let wantsDeleted = 0;
+    for (const w of wants) {
+      await ctx.db.delete(w._id);
+      wantsDeleted++;
     }
 
-    const now = Date.now();
-
+    const credit = await ctx.db.query("credits").withIndex("by_user", q => q.eq("userId", judge._id)).first();
+    if (credit) await ctx.db.delete(credit._id);
     
-    const offerIds = [];
-    const offerTiers = ["general", "skilled", "general"] as const;
-    const effortUnits = [3, 5, 2];
-
-    for (let i = 0; i < 3; i++) {
-      const skill = selectedSkills[i];
-      const offerId = await ctx.db.insert("offers", {
-        userId: judge._id,
-        skillId: skill._id,
-        effortUnits: effortUnits[i],
-        tier: offerTiers[i],
-        description: `Demo judge offer for ${skill.name}`,
-        locked: false,
-        createdAt: now,
-      });
-      offerIds.push(offerId);
-    }
-
+    const transactions = await ctx.db.query("creditTransactions").withIndex("by_user", q => q.eq("userId", judge._id)).collect();
+    for (const t of transactions) await ctx.db.delete(t._id);
     
-    const allOtherOffers = await ctx.db
-      .query("offers")
-      .collect();
-    
-    const seededOtherOffers = allOtherOffers.filter(o => o.userId !== judge._id);
-    const otherSkillIds = Array.from(new Set(seededOtherOffers.map(o => o.skillId)));
-    if (otherSkillIds.length < 2) {
-      throw new Error("Not enough other offers found to create wants. Run seedDatabase/seedTestUsers first.");
-    }
+    const trustScore = await ctx.db.query("trustScores").withIndex("by_user", q => q.eq("userId", judge._id)).first();
+    if (trustScore) await ctx.db.delete(trustScore._id);
 
-    const wantIds = [];
-    for (let i = 0; i < 2; i++) {
-      const wantId = await ctx.db.insert("wants", {
-        userId: judge._id,
-        skillId: otherSkillIds[i],
-        effortUnits: 2 + i,
-        tier: "general",
-        description: `Demo judge want for this skill`,
-        createdAt: now,
-      });
-      wantIds.push(wantId);
-    }
-
-    
-    const otherUsersList = await ctx.db.query("users").collect();
-    const otherUsers = otherUsersList.filter(u => u._id !== judge._id && u.isSeeded); 
-    
-    if (otherUsers.length < 2) {
-      throw new Error("Not enough other seeded users found to create a trade loop.");
-    }
-
-    const userA = otherUsers[0];
-    const userB = otherUsers[1];
-
-    const userAOffers = await ctx.db.query("offers").withIndex("by_user", q => q.eq("userId", userA._id)).collect();
-    const userAOffer = userAOffers[0];
-    const userAWants = await ctx.db.query("wants").withIndex("by_user", q => q.eq("userId", userA._id)).collect();
-    const userAWant = userAWants[0];
-
-    const userBOffers = await ctx.db.query("offers").withIndex("by_user", q => q.eq("userId", userB._id)).collect();
-    const userBOffer = userBOffers[0];
-    const userBWants = await ctx.db.query("wants").withIndex("by_user", q => q.eq("userId", userB._id)).collect();
-    const userBWant = userBWants[0];
-
-    if (!userAOffer || !userAWant || !userBOffer || !userBWant) {
-       throw new Error("Existing users lack offers/wants. Try running seedTestUsers first.");
-    }
-
-    const loopId = await ctx.db.insert("tradeLoops", {
-      status: "completed",
-      createdAt: now,
-      confirmedAt: now - 1000,
-      completedAt: now,
-      confirmDeadline: now,
-    });
-
-    
-    await ctx.db.insert("tradeLoopMembers", {
-      loopId,
-      giverId: judge._id,
-      receiverId: userA._id,
-      skillId: selectedSkills[0]._id,
-      offerId: offerIds[0],
-      wantId: userAWant._id,
-      effortValue: 3,
-      confirmed: true,
-    });
-
-    
-    await ctx.db.insert("tradeLoopMembers", {
-      loopId,
-      giverId: userA._id,
-      receiverId: userB._id,
-      skillId: userAOffer.skillId,
-      offerId: userAOffer._id,
-      wantId: userBWant._id,
-      effortValue: 2,
-      confirmed: true,
-    });
-
-    
-    await ctx.db.insert("tradeLoopMembers", {
-      loopId,
-      giverId: userB._id,
-      receiverId: judge._id,
-      skillId: userBOffer.skillId,
-      offerId: userBOffer._id,
-      wantId: wantIds[0],
-      effortValue: 2,
-      confirmed: true,
-    });
-
-    
-    await ctx.db.insert("ratings", { userId: judge._id, ratedById: userB._id, loopId, score: 5, createdAt: now });
-    await ctx.db.insert("ratings", { userId: userA._id, ratedById: judge._id, loopId, score: 4, createdAt: now });
-    await ctx.db.insert("ratings", { userId: userB._id, ratedById: userA._id, loopId, score: 5, createdAt: now });
-
-    
-    await ctx.db.patch(judge._id, {
-      completedTrades: (judge.completedTrades || 0) + 1,
-      totalRatings: (judge.totalRatings || 0) + 1, 
-      reputation: 5.0, 
-    });
+    await ctx.db.delete(judge._id);
 
     await ctx.scheduler.runAfter(0, internal.trust.recomputeAll, {});
 
-    
-    const existingCredit = await ctx.db.query("credits").withIndex("by_user", q => q.eq("userId", judge._id)).first();
-    if (existingCredit) {
-      await ctx.db.patch(existingCredit._id, { balance: 5 });
-    } else {
-      await ctx.db.insert("credits", { userId: judge._id, balance: 5 });
-    }
-
-    return { seeded: true, offersCreated: 3, wantsCreated: 2, loopCreated: true };
+    return { purged: true, offersDeleted, wantsDeleted, loopsDeleted };
   }
 });
