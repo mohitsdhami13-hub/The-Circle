@@ -285,6 +285,7 @@ function OffersTab() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
       {liveOffers.map((offer: any) => {
+        if (!offer.skill || !offer.owner) return null;
         const catConfig = CATEGORY_CONFIG[offer.skill.category] || CATEGORY_CONFIG.misc;
         return (
           <div 
