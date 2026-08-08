@@ -98,7 +98,7 @@ function renderTwoCycle(
         </text>
 
         <circle cx={cx1} cy={cy1} r={r} fill={NODE_COLORS[0]} stroke="var(--color-navy)" strokeWidth="4" />
-        <text x={cx1} y={cy1 + 5} textAnchor="middle" className="fill-[var(--color-navy)] font-sans font-bold text-2xl uppercase">
+        <text x={cx1} y={cy1 + 5} textAnchor="middle" className={`fill-[var(--color-navy)] font-sans font-bold uppercase ${truncate(userA[1].split(" ")[0], 8).length > 6 ? "text-lg" : "text-2xl"}`}>
           {truncate(userA[1].split(" ")[0], 8)}
         </text>
         <text x={cx1} y={cy1 + 25} textAnchor="middle" className="fill-[var(--color-navy)] font-mono text-[10px] tracking-widest uppercase opacity-80">
@@ -106,7 +106,7 @@ function renderTwoCycle(
         </text>
 
         <circle cx={cx2} cy={cy2} r={r} fill={NODE_COLORS[1]} stroke="var(--color-navy)" strokeWidth="4" />
-        <text x={cx2} y={cy2 + 5} textAnchor="middle" className="fill-[var(--color-navy)] font-sans font-bold text-2xl uppercase">
+        <text x={cx2} y={cy2 + 5} textAnchor="middle" className={`fill-[var(--color-navy)] font-sans font-bold uppercase ${truncate(userB[1].split(" ")[0], 8).length > 6 ? "text-lg" : "text-2xl"}`}>
           {truncate(userB[1].split(" ")[0], 8)}
         </text>
         <text x={cx2} y={cy2 + 25} textAnchor="middle" className="fill-[var(--color-navy)] font-mono text-[10px] tracking-widest uppercase opacity-80">
@@ -198,11 +198,13 @@ function renderThreeCycle(
           const pos = positions[i];
           // Find the edge where this user is the giver to know if they confirmed
           const edge = members.find((m) => m.giverId === user[0]);
+          const displayName = truncate(user[1].split(" ")[0], 8);
+          const textSize = displayName.length > 6 ? "text-lg" : "text-2xl";
           return (
             <g key={`node-${i}`}>
               <circle cx={pos.x} cy={pos.y} r={r} fill={NODE_COLORS[i % 3]} stroke="var(--color-navy)" strokeWidth="4" />
-              <text x={pos.x} y={pos.y + 6} textAnchor="middle" className="fill-[var(--color-navy)] font-sans font-bold text-2xl uppercase">
-                {truncate(user[1].split(" ")[0], 8)}
+              <text x={pos.x} y={pos.y + 6} textAnchor="middle" className={`fill-[var(--color-navy)] font-sans font-bold uppercase ${textSize}`}>
+                {displayName}
               </text>
               <text x={pos.x} y={pos.y + 26} textAnchor="middle" className="fill-[var(--color-navy)] font-mono text-[10px] tracking-widest uppercase opacity-80">
                 {edge?.confirmed ? "✓ CONFIRMED" : "PENDING"}
