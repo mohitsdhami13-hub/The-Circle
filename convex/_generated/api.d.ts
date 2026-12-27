@@ -9,7 +9,6 @@
  */
 
 import type * as advisory from "../advisory.js";
-import type * as assignRoles from "../assignRoles.js";
 import type * as auth from "../auth.js";
 import type * as chains from "../chains.js";
 import type * as comments from "../comments.js";
@@ -27,11 +26,10 @@ import type * as offers from "../offers.js";
 import type * as ratings from "../ratings.js";
 import type * as roles from "../roles.js";
 import type * as seed from "../seed.js";
-import type * as seedDemoScenario from "../seedDemoScenario.js";
-import type * as seedMazeDemo from "../seedMazeDemo.js";
 import type * as skills from "../skills.js";
 import type * as tradeLoops from "../tradeLoops.js";
 import type * as trust from "../trust.js";
+import type * as trustMath from "../trustMath.js";
 import type * as unsent from "../unsent.js";
 import type * as users from "../users.js";
 import type * as wants from "../wants.js";
@@ -44,7 +42,6 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   advisory: typeof advisory;
-  assignRoles: typeof assignRoles;
   auth: typeof auth;
   chains: typeof chains;
   comments: typeof comments;
@@ -62,11 +59,10 @@ declare const fullApi: ApiFromModules<{
   ratings: typeof ratings;
   roles: typeof roles;
   seed: typeof seed;
-  seedDemoScenario: typeof seedDemoScenario;
-  seedMazeDemo: typeof seedMazeDemo;
   skills: typeof skills;
   tradeLoops: typeof tradeLoops;
   trust: typeof trust;
+  trustMath: typeof trustMath;
   unsent: typeof unsent;
   users: typeof users;
   wants: typeof wants;

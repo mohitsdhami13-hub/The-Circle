@@ -1,39 +1,26 @@
+import {
+  computeOfferEffortValue,
+  type AdjacencyList,
+  type Edge,
+  type OfferData,
+  type WantData,
+} from "./types";
 
-
-import { Id } from "../_generated/dataModel";
-import type { AdjacencyList, Edge } from "./types";
-
-
-const TIER_MULTIPLIERS: Record<string, number> = {
-  general: 1.0,
-  skilled: 1.5,
-  custom: 2.0,
-};
-
-
-interface OfferData {
-  _id: Id<"offers">;
-  userId: Id<"users">;
-  skillId: Id<"skills">;
-  effortUnits: number;
-  tier: string;
-  locked: boolean;
+function isOfferOpen(offer: OfferData): boolean {
+  if (offer.status !== undefined) {
+    return offer.status === "open" && !offer.locked;
+  }
+  return !offer.locked;
 }
 
-interface WantData {
-  _id: Id<"wants">;
-  userId: Id<"users">;
-  skillId: Id<"skills">;
-  effortUnits: number;
-  tier: string;
+function isWantOpen(want: WantData): boolean {
+  return want.status === undefined || want.status === "open";
 }
-
 
 export function buildGraph(offers: OfferData[], wants: WantData[]): AdjacencyList {
-  
   const offersBySkill = new Map<string, OfferData[]>();
   for (const offer of offers) {
-    if (offer.locked) continue; 
+    if (!isOfferOpen(offer)) continue;
 
     const key = offer.skillId as string;
     const existing = offersBySkill.get(key);
@@ -44,19 +31,18 @@ export function buildGraph(offers: OfferData[], wants: WantData[]): AdjacencyLis
     }
   }
 
-  
   const adjacency: AdjacencyList = new Map();
 
   for (const want of wants) {
+    if (!isWantOpen(want)) continue;
+
     const matchingOffers = offersBySkill.get(want.skillId as string);
     if (!matchingOffers) continue;
 
     for (const offer of matchingOffers) {
-      
       if (offer.userId === want.userId) continue;
 
-      const effortValue =
-        offer.effortUnits * 0.5 * (TIER_MULTIPLIERS[offer.tier] ?? 1.0);
+      const effortValue = computeOfferEffortValue(offer.effortUnits, offer.tier);
 
       const edge: Edge = {
         from: offer.userId,
@@ -80,16 +66,20 @@ export function buildGraph(offers: OfferData[], wants: WantData[]): AdjacencyLis
   return adjacency;
 }
 
-
-export function buildReverseIndex(adjacency: AdjacencyList): Map<string, Edge> {
-  const reverse = new Map<string, Edge>();
+/**
+ * Indexes all directed edges in reverse direction so looking up `${u}:${v}`
+ * yields every edge `v -> u` (preserving parallel edges for multi-skill pairs).
+ */
+export function buildReverseIndex(adjacency: AdjacencyList): Map<string, Edge[]> {
+  const reverse = new Map<string, Edge[]>();
   for (const [, edges] of adjacency) {
     for (const edge of edges) {
-      
       const key = `${edge.to}:${edge.from}`;
-      
-      if (!reverse.has(key)) {
-        reverse.set(key, edge);
+      const bucket = reverse.get(key);
+      if (bucket) {
+        bucket.push(edge);
+      } else {
+        reverse.set(key, [edge]);
       }
     }
   }

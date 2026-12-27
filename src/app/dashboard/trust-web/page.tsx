@@ -4,12 +4,14 @@ import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Spinner } from "@/components/ui/Spinner";
 import { NetworkRenderer } from "@/components/NetworkRenderer";
+import { Id } from "../../../../convex/_generated/dataModel";
 import Link from "next/link";
 
 export default function TrustWebPage() {
   const data = useQuery(api.network.getPersonalGraph);
-  const trustData = useQuery(api.trust.getUserTrust, 
-    data?.centerNodeId ? { userId: data.centerNodeId as any } : "skip"
+  const trustData = useQuery(
+    api.trust.getUserTrust,
+    data?.centerNodeId ? { userId: data.centerNodeId as Id<"users"> } : "skip"
   );
   
   if (data === undefined || (data.centerNodeId && trustData === undefined)) {
@@ -44,12 +46,12 @@ export default function TrustWebPage() {
         </div>
         <div className="text-sm text-[var(--color-navy-light)] leading-relaxed">
           Your trust score is influenced by the people you trade with.<br/>
-          <strong className="text-[var(--color-teal)]">Inner Ring (1-hop):</strong> Direct trades contribute 50% of their trust weight.<br/>
-          <strong className="text-[var(--color-navy)]">Outer Ring (2-hop):</strong> Network connections contribute 20% of their trust weight.
+          <strong className="text-[var(--color-teal)]">Inner Ring (1-hop):</strong> Direct trades contribute centered neighbor delta at 0.5× weight.<br/>
+          <strong className="text-[var(--color-navy)]">Outer Ring (2-hop):</strong> Network connections contribute centered neighbor delta at 0.2× weight.
         </div>
       </div>
       
-      <NetworkRenderer nodes={nodes as any} edges={edges as any} centerNodeId={centerNodeId} />
+      <NetworkRenderer nodes={nodes} edges={edges} centerNodeId={centerNodeId} />
     </div>
   );
 }

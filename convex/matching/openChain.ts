@@ -1,8 +1,7 @@
-
-
 import { Id } from "../_generated/dataModel";
+import { computeOfferEffortValue, type OfferData } from "./types";
 
-interface OpenChainCandidate {
+export interface OpenChainCandidate {
   offerId: Id<"offers">;
   giverId: Id<"users">;
   receiverId: Id<"users">;
@@ -10,53 +9,39 @@ interface OpenChainCandidate {
   effortValue: number;
 }
 
-
 export function getDebtCeiling(completedTrades: number): number {
   return completedTrades >= 1 ? -2 : -1;
 }
-
 
 export function canAcceptOpenChain(
   currentBalance: number,
   effortCost: number,
   completedTrades: number
 ): boolean {
+  if (effortCost <= 0) return false;
   const ceiling = getDebtCeiling(completedTrades);
   const newBalance = currentBalance - effortCost;
-  return newBalance >= ceiling;
+  return newBalance >= ceiling - 1e-9;
 }
-
 
 export function findOpenChainCandidates(
   wantUserId: Id<"users">,
   wantSkillId: Id<"skills">,
-  offers: Array<{
-    _id: Id<"offers">;
-    userId: Id<"users">;
-    skillId: Id<"skills">;
-    effortUnits: number;
-    tier: string;
-    locked: boolean;
-  }>
+  offers: OfferData[]
 ): OpenChainCandidate[] {
-  const TIER_MULTIPLIERS: Record<string, number> = {
-    general: 1.0,
-    skilled: 1.5,
-    custom: 2.0,
-  };
-
   return offers
     .filter(
       (o) =>
         !o.locked &&
+        (o.status === undefined || o.status === "open") &&
         o.skillId === wantSkillId &&
-        o.userId !== wantUserId 
+        o.userId !== wantUserId
     )
     .map((o) => ({
       offerId: o._id,
       giverId: o.userId,
       receiverId: wantUserId,
       skillId: o.skillId,
-      effortValue: o.effortUnits * 0.5 * (TIER_MULTIPLIERS[o.tier] ?? 1.0),
+      effortValue: computeOfferEffortValue(o.effortUnits, o.tier),
     }));
 }

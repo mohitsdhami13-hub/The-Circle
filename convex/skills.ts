@@ -1,6 +1,31 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 
+export const CANONICAL_SKILLS = [
+  // Academic
+  { name: "Calculus Tutoring", category: "academic" as const },
+  { name: "Physics Help", category: "academic" as const },
+  { name: "Essay Proofreading", category: "academic" as const },
+  { name: "Study Notes Sharing", category: "academic" as const },
+  { name: "Lab Report Help", category: "academic" as const },
+  // Creative
+  { name: "Graphic Design", category: "creative" as const },
+  { name: "Photography", category: "creative" as const },
+  { name: "Video Editing", category: "creative" as const },
+  { name: "Guitar Lessons", category: "creative" as const },
+  // Technical
+  { name: "Web Development", category: "technical" as const },
+  { name: "Python Programming", category: "technical" as const },
+  { name: "Data Analysis", category: "technical" as const },
+  { name: "3D Printing", category: "technical" as const },
+  // Physical
+  { name: "Moving Help", category: "physical" as const },
+  { name: "Bike Repair", category: "physical" as const },
+  { name: "Personal Training", category: "physical" as const },
+  // Misc
+  { name: "Language Practice", category: "misc" as const },
+  { name: "Resume Review", category: "misc" as const },
+] as const;
 
 export const list = query({
   args: {
@@ -24,28 +49,16 @@ export const list = query({
         .first();
     }
 
-    let skills;
-    if (category) {
-      skills = await ctx.db
-        .query("skills")
-        .withIndex("by_category", (q) => q.eq("category", category))
-        .collect();
-    } else {
-      skills = await ctx.db.query("skills").collect();
-    }
+    const skills = category
+      ? await ctx.db
+          .query("skills")
+          .withIndex("by_category", (q) => q.eq("category", category))
+          .take(200)
+      : await ctx.db.query("skills").take(200);
 
-    return skills.filter((s) => {
-      const lowerName = s.name.toLowerCase().trim();
-      if (
-        lowerName.includes("mola") || 
-        lowerName.includes("mota") || 
-        lowerName.includes("time pass") || 
-        lowerName.includes("massage")
-      ) {
-        return false;
-      }
-      return !s.submittedBy || (user && s.submittedBy === user._id);
-    });
+    return skills.filter(
+      (s) => !s.submittedBy || (user && s.submittedBy === user._id)
+    );
   },
 });
 
@@ -69,45 +82,51 @@ export const create = mutation({
       .first();
     if (!user) throw new Error("User not found");
 
-    const normalizedName = name.trim().toLowerCase();
-    
-    // Check if skill already exists
-    const allSkills = await ctx.db.query("skills").collect();
-    const existing = allSkills.find((s) => s.name.toLowerCase() === normalizedName);
+    const trimmedName = name.trim();
+    if (!trimmedName) throw new Error("Skill name cannot be empty");
+    if (trimmedName.length > 80) throw new Error("Skill name must be 80 characters or less");
 
-    if (existing) return existing._id;
+    const exact = await ctx.db
+      .query("skills")
+      .withIndex("by_name", (q) => q.eq("name", trimmedName))
+      .first();
+    if (exact) return exact._id;
 
-    return await ctx.db.insert("skills", { name: name.trim(), category, submittedBy: user._id });
+    const normalizedName = trimmedName.toLowerCase();
+    const categorySkills = await ctx.db
+      .query("skills")
+      .withIndex("by_category", (q) => q.eq("category", category))
+      .take(200);
+    const caseInsensitiveMatch = categorySkills.find(
+      (s) => s.name.toLowerCase() === normalizedName
+    );
+    if (caseInsensitiveMatch) return caseInsensitiveMatch._id;
+
+    return await ctx.db.insert("skills", {
+      name: trimmedName,
+      category,
+      submittedBy: user._id,
+    });
   },
 });
 
-
-export const seed = mutation({
+export const seed = internalMutation({
+  args: {},
   handler: async (ctx) => {
-    const initialSkills = [
-      { name: "Math Tutoring", category: "academic" as const },
-      { name: "Physics Help", category: "academic" as const },
-      { name: "Essay Writing", category: "academic" as const },
-      { name: "Graphic Design", category: "creative" as const },
-      { name: "Video Editing", category: "creative" as const },
-      { name: "Guitar Lessons", category: "creative" as const },
-      { name: "Web Development", category: "technical" as const },
-      { name: "Python Programming", category: "technical" as const },
-      { name: "PC Building", category: "technical" as const },
-      { name: "Personal Training", category: "physical" as const },
-      { name: "Moving Help", category: "physical" as const },
-      { name: "Language Practice", category: "misc" as const },
-      { name: "Cooking Classes", category: "misc" as const },
-    ];
-    
-    for (const skill of initialSkills) {
+    let inserted = 0;
+    for (const skill of CANONICAL_SKILLS) {
       const existing = await ctx.db
         .query("skills")
         .withIndex("by_name", (q) => q.eq("name", skill.name))
         .first();
       if (!existing) {
-        await ctx.db.insert("skills", skill);
+        await ctx.db.insert("skills", {
+          name: skill.name,
+          category: skill.category,
+        });
+        inserted++;
       }
     }
+    return { inserted, total: CANONICAL_SKILLS.length };
   },
 });

@@ -7,13 +7,14 @@ const tierValidator = v.union(
   v.literal("custom")
 );
 
-
-export const generateUploadUrl = mutation(async (ctx) => {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("Not authenticated");
-  return await ctx.storage.generateUploadUrl();
+export const generateUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+    return await ctx.storage.generateUploadUrl();
+  },
 });
-
 
 export const create = mutation({
   args: {
@@ -33,12 +34,15 @@ export const create = mutation({
       .first();
     if (!user) throw new Error("User profile not found");
 
-    
-    if (args.effortUnits < 1 || args.effortUnits > 8) {
-      throw new Error("Effort units must be between 1 and 8");
+    if (!Number.isInteger(args.effortUnits) || args.effortUnits < 1 || args.effortUnits > 8) {
+      throw new Error("Effort units must be a whole number between 1 and 8");
     }
 
-    
+    const description = args.description.trim();
+    if (!description) {
+      throw new Error("Description cannot be empty");
+    }
+
     const skill = await ctx.db.get(args.skillId);
     if (!skill) throw new Error("Skill not found");
 
@@ -47,14 +51,14 @@ export const create = mutation({
       skillId: args.skillId,
       effortUnits: args.effortUnits,
       tier: args.tier,
-      description: args.description,
+      description,
       imageId: args.imageId,
       locked: false,
+      status: "open",
       createdAt: Date.now(),
     });
   },
 });
-
 
 export const listMine = query({
   args: {},
@@ -71,14 +75,15 @@ export const listMine = query({
     const offers = await ctx.db
       .query("offers")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .collect();
+      .order("desc")
+      .take(100);
 
-    
     const enriched = await Promise.all(
       offers.map(async (offer) => {
         const skill = await ctx.db.get(offer.skillId);
         const imageUrl = offer.imageId ? await ctx.storage.getUrl(offer.imageId) : null;
-        return { ...offer, skill, imageUrl };
+        const status = offer.status ?? (offer.locked ? "locked" : "open");
+        return { ...offer, status, skill, imageUrl };
       })
     );
 
@@ -86,48 +91,29 @@ export const listMine = query({
   },
 });
 
-
 export const listAllUnlocked = query({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
-    let currentUserId = null;
-    if (identity) {
-      const user = await ctx.db
-        .query("users")
-        .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
-        .first();
-      if (user) currentUserId = user._id;
-    }
+    if (!identity) return [];
 
-    const offers = await ctx.db.query("offers").collect();
-    let unlockedOffers = offers.filter((o) => !o.locked);
-    if (currentUserId) {
-      unlockedOffers = unlockedOffers.filter((o) => o.userId !== currentUserId);
-    }
-    
-    // Find bound offers
-    const allLoops = await ctx.db.query("tradeLoops").collect();
-    const activeLoopIds = new Set(
-      allLoops
-        .filter((l) => ["proposed", "confirmed", "completed"].includes(l.status))
-        .map((l) => l._id)
-    );
+    const currentUser = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .first();
+    const currentUserId = currentUser?._id ?? null;
 
-    const boundOfferIds = new Set<string>();
-    if (activeLoopIds.size > 0) {
-      const allMembers = await ctx.db.query("tradeLoopMembers").collect();
-      for (const member of allMembers) {
-        if (activeLoopIds.has(member.loopId)) {
-          boundOfferIds.add(member.offerId as string);
-        }
-      }
-    }
+    const openOffers = await ctx.db
+      .query("offers")
+      .withIndex("by_status", (q) => q.eq("status", "open"))
+      .order("desc")
+      .take(100);
 
     const liveOffers = [];
-    for (const offer of unlockedOffers) {
-      if (boundOfferIds.has(offer._id as string)) continue;
-      
+    for (const offer of openOffers) {
+      if (offer.locked) continue;
+      if (currentUserId && offer.userId === currentUserId) continue;
+
       const skill = await ctx.db.get(offer.skillId);
       if (!skill) continue;
 
@@ -138,6 +124,7 @@ export const listAllUnlocked = query({
 
       liveOffers.push({
         _id: offer._id,
+        userId: offer.userId,
         skillId: offer.skillId,
         effortUnits: offer.effortUnits,
         tier: offer.tier,
@@ -146,18 +133,18 @@ export const listAllUnlocked = query({
         skill,
         imageUrl,
         owner: {
+          _id: user._id,
           name: user.name,
           nickname: user.nickname,
           avatarEmoji: user.avatarEmoji,
           avatarUrl: user.avatarUrl,
-        }
+        },
       });
     }
 
-    return liveOffers.sort((a, b) => b.createdAt - a.createdAt);
+    return liveOffers;
   },
 });
-
 
 export const remove = mutation({
   args: { offerId: v.id("offers") },
@@ -174,7 +161,14 @@ export const remove = mutation({
     const offer = await ctx.db.get(offerId);
     if (!offer) throw new Error("Offer not found");
     if (offer.userId !== user._id) throw new Error("Not your offer");
-    if (offer.locked) throw new Error("Cannot delete — offer is part of an active loop");
+
+    const status = offer.status ?? (offer.locked ? "locked" : "open");
+    if (status === "locked" || offer.locked) {
+      throw new Error("Cannot delete — offer is part of an active trade");
+    }
+    if (status === "fulfilled") {
+      throw new Error("Cannot delete a fulfilled offer");
+    }
 
     await ctx.db.delete(offerId);
   },

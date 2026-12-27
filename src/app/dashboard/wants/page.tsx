@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
@@ -13,16 +13,55 @@ import { Spinner } from "@/components/ui/Spinner";
 import { formatEffort, computeEffortValue, CATEGORY_CONFIG, TIER_CONFIG } from "@/lib/utils";
 import { Id } from "../../../../convex/_generated/dataModel";
 
+type SkillCategory = "academic" | "creative" | "technical" | "physical" | "misc";
+type Tier = "general" | "skilled" | "custom";
+
+const VALID_CATEGORIES = new Set<SkillCategory>([
+  "academic",
+  "creative",
+  "technical",
+  "physical",
+  "misc",
+]);
+
 export default function WantsPage() {
   return (
     <Suspense fallback={<div className="flex items-center justify-center min-h-[60vh]"><Spinner size="lg" /></div>}>
-      <WantsContent />
+      <WantsRouteWrapper />
     </Suspense>
   );
 }
 
-function WantsContent() {
+function WantsRouteWrapper() {
   const searchParams = useSearchParams();
+  const prefillSkill = searchParams.get("prefillSkill");
+  const prefillDescription = searchParams.get("prefillDescription");
+  const prefillText = searchParams.get("prefillText");
+  const prefillCategory = searchParams.get("prefillCategory");
+  const prefillKey = `${prefillSkill ?? ""}|${prefillDescription ?? ""}|${prefillText ?? ""}|${prefillCategory ?? ""}`;
+
+  return (
+    <WantsContent
+      key={prefillKey}
+      prefillSkill={prefillSkill}
+      prefillDescription={prefillDescription}
+      prefillText={prefillText}
+      prefillCategory={prefillCategory}
+    />
+  );
+}
+
+function WantsContent({
+  prefillSkill,
+  prefillDescription,
+  prefillText,
+  prefillCategory,
+}: {
+  prefillSkill: string | null;
+  prefillDescription: string | null;
+  prefillText: string | null;
+  prefillCategory: string | null;
+}) {
   const myWants = useQuery(api.wants.listMine);
   const skills = useQuery(api.skills.list, {});
   const createWant = useMutation(api.wants.create);
@@ -30,28 +69,21 @@ function WantsContent() {
   const runMatching = useMutation(api.tradeLoops.runMatching);
   const createSkill = useMutation(api.skills.create);
 
-  const [showForm, setShowForm] = useState(false);
-  const [skillId, setSkillId] = useState("");
+  const [showForm, setShowForm] = useState(
+    Boolean(prefillSkill || prefillDescription || prefillText)
+  );
+  const [skillId, setSkillId] = useState(prefillSkill || (prefillText ? "new" : ""));
   const [customSkillName, setCustomSkillName] = useState("");
-  const [customSkillCategory, setCustomSkillCategory] = useState<"academic" | "creative" | "technical" | "physical" | "misc">("academic");
+  const [customSkillCategory, setCustomSkillCategory] = useState<SkillCategory>(
+    prefillCategory && VALID_CATEGORIES.has(prefillCategory as SkillCategory)
+      ? (prefillCategory as SkillCategory)
+      : "academic"
+  );
   const [effortUnits, setEffortUnits] = useState(2);
-  const [tier, setTier] = useState<"general" | "skilled" | "custom">("general");
-  const [description, setDescription] = useState("");
+  const [tier, setTier] = useState<Tier>("general");
+  const [description, setDescription] = useState(prefillDescription || prefillText || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const text = searchParams.get("prefillText");
-    const cat = searchParams.get("prefillCategory") as any;
-    if (text) {
-      setDescription(text);
-      setShowForm(true);
-      setSkillId("new");
-      if (cat) {
-        setCustomSkillCategory(cat);
-      }
-    }
-  }, [searchParams]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +97,7 @@ function WantsContent() {
 
     try {
       let finalSkillId = skillId;
-      
+
       if (skillId === "new") {
         finalSkillId = await createSkill({
           name: customSkillName.trim(),
@@ -89,8 +121,8 @@ function WantsContent() {
       setTier("general");
       setDescription("");
       setShowForm(false);
-    } catch (err: any) {
-      setError(err.message ?? "Failed to create want");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create want");
     } finally {
       setIsSubmitting(false);
     }
@@ -99,8 +131,8 @@ function WantsContent() {
   const handleDelete = async (wantId: Id<"wants">) => {
     try {
       await removeWant({ wantId });
-    } catch (err: any) {
-      alert(err.message ?? "Failed to delete want");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to delete want");
     }
   };
 
@@ -109,7 +141,7 @@ function WantsContent() {
       value: s._id,
       label: `${s.name} (${CATEGORY_CONFIG[s.category]?.label ?? s.category})`,
     })) ?? []),
-    { value: "new", label: "+ Add custom skill..." }
+    { value: "new", label: "+ Add custom skill..." },
   ];
 
   if (myWants === undefined) {
@@ -124,15 +156,14 @@ function WantsContent() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
       <div className="flex items-center justify-between mb-8 border-b border-[var(--border)] pb-4">
         <div className="relative">
-          {}
           <div className="absolute -left-4 top-1/2 w-2 h-px bg-[var(--color-navy)] -translate-y-1/2 hidden sm:block" />
-          <h1 
+          <h1
             className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase drop-shadow-[2px_2px_0px_var(--color-teal)]"
           >
             MY REQUESTS
           </h1>
           <p className="font-mono text-xs font-bold text-[var(--color-navy-light)] mt-1 tracking-widest uppercase">
-            [ SKILLS AND FAVORS YOU'RE LOOKING FOR ]
+            [ SKILLS AND FAVORS YOU&apos;RE LOOKING FOR ]
           </p>
         </div>
         <Button onClick={() => setShowForm(!showForm)}>
@@ -140,7 +171,12 @@ function WantsContent() {
         </Button>
       </div>
 
-      {}
+      {error && !showForm && (
+        <div className="mb-6 bg-[var(--background-card)] border-2 border-[var(--color-danger)] px-4 py-3 text-sm font-mono text-[var(--color-danger)] tech-shadow">
+          {error}
+        </div>
+      )}
+
       {showForm && (
         <Card className="mb-6">
           <CardHeader>
@@ -179,7 +215,7 @@ function WantsContent() {
                       { value: "misc", label: "Miscellaneous" },
                     ]}
                     value={customSkillCategory}
-                    onChange={(e) => setCustomSkillCategory(e.target.value as any)}
+                    onChange={(e) => setCustomSkillCategory(e.target.value as SkillCategory)}
                     required
                   />
                 </div>
@@ -195,7 +231,7 @@ function WantsContent() {
                     min="1"
                     max="8"
                     value={effortUnits}
-                    onChange={(e) => setEffortUnits(parseInt(e.target.value))}
+                    onChange={(e) => setEffortUnits(parseInt(e.target.value, 10))}
                     className="w-full accent-[var(--color-navy)]"
                   />
                   <div className="flex justify-between text-xs font-mono font-bold text-[var(--color-navy-light)]">
@@ -213,7 +249,7 @@ function WantsContent() {
                     { value: "custom", label: "Custom (2×)" },
                   ]}
                   value={tier}
-                  onChange={(e) => setTier(e.target.value as any)}
+                  onChange={(e) => setTier(e.target.value as Tier)}
                 />
               </div>
 
@@ -247,7 +283,6 @@ function WantsContent() {
         </Card>
       )}
 
-      {}
       {myWants.length === 0 ? (
         <Card>
           <CardContent className="py-10 text-center">
@@ -258,7 +293,7 @@ function WantsContent() {
             </div>
             <h3 className="text-xl font-mono font-bold text-[var(--color-navy)] tracking-tight mb-2 uppercase">NO REQUESTS DETECTED</h3>
             <p className="font-sans text-[var(--color-navy-light)]">
-              You haven't listed any requests yet. Click "[+ NEW REQUEST]" to tell others what you need!
+              You haven&apos;t listed any requests yet. Click &quot;[+ NEW REQUEST]&quot; to tell others what you need!
             </p>
           </CardContent>
         </Card>
@@ -273,6 +308,8 @@ function WantsContent() {
                       <h3 className="font-bold font-mono text-lg text-[var(--color-navy)] tracking-tight uppercase">
                         {want.skill?.name ?? "Unknown Skill"}
                       </h3>
+                      {want.status === "locked" && <Badge variant="warning">LOCKED</Badge>}
+                      {want.status === "fulfilled" && <Badge variant="success">FULFILLED</Badge>}
                       {want.skill?.category && (
                         <span className={`inline-flex items-center font-mono font-bold uppercase tracking-tight rounded-sm px-2 py-0.5 text-xs ${CATEGORY_CONFIG[want.skill.category]?.color}`}>
                           {CATEGORY_CONFIG[want.skill.category]?.label}
@@ -298,14 +335,16 @@ function WantsContent() {
                       </span>
                     </div>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDelete(want._id)}
-                    className="text-[var(--color-danger)] hover:bg-[#F8D7DA]"
-                  >
-                    [DELETE]
-                  </Button>
+                  {want.status === "open" && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDelete(want._id)}
+                      className="text-[var(--color-danger)] hover:bg-[#F8D7DA]"
+                    >
+                      [DELETE]
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

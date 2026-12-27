@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, Suspense } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -13,42 +13,49 @@ import { formatEffort, computeEffortValue, CATEGORY_CONFIG, TIER_CONFIG } from "
 import { Id } from "../../../../convex/_generated/dataModel";
 import { useSearchParams } from "next/navigation";
 
-import { Suspense } from "react";
+type SkillCategory = "academic" | "creative" | "technical" | "physical" | "misc";
+type Tier = "general" | "skilled" | "custom";
 
-function OffersContent() {
+function OffersRouteWrapper() {
   const searchParams = useSearchParams();
   const prefillSkill = searchParams.get("prefillSkill");
   const prefillDescription = searchParams.get("prefillDescription");
+  const prefillKey = `${prefillSkill ?? ""}|${prefillDescription ?? ""}`;
 
+  return (
+    <OffersContent
+      key={prefillKey}
+      prefillSkill={prefillSkill}
+      prefillDescription={prefillDescription}
+    />
+  );
+}
+
+function OffersContent({
+  prefillSkill,
+  prefillDescription,
+}: {
+  prefillSkill: string | null;
+  prefillDescription: string | null;
+}) {
   const myOffers = useQuery(api.offers.listMine);
   const skills = useQuery(api.skills.list, {});
   const createOffer = useMutation(api.offers.create);
   const removeOffer = useMutation(api.offers.remove);
   const runMatching = useMutation(api.tradeLoops.runMatching);
   const createSkill = useMutation(api.skills.create);
+  const generateUploadUrl = useMutation(api.offers.generateUploadUrl);
 
-  const [showForm, setShowForm] = useState(!!prefillSkill);
+  const [showForm, setShowForm] = useState(Boolean(prefillSkill));
   const [skillId, setSkillId] = useState(prefillSkill || "");
   const [customSkillName, setCustomSkillName] = useState("");
-  const [customSkillCategory, setCustomSkillCategory] = useState<"academic" | "creative" | "technical" | "physical" | "misc">("academic");
+  const [customSkillCategory, setCustomSkillCategory] = useState<SkillCategory>("academic");
   const [effortUnits, setEffortUnits] = useState(2);
-  const [tier, setTier] = useState<"general" | "skilled" | "custom">("general");
+  const [tier, setTier] = useState<Tier>("general");
   const [description, setDescription] = useState(prefillDescription || "");
-
-  useEffect(() => {
-    if (prefillSkill) {
-      setSkillId(prefillSkill);
-      setShowForm(true);
-    }
-    if (prefillDescription) {
-      setDescription(prefillDescription);
-    }
-  }, [prefillSkill, prefillDescription]);
   const [image, setImage] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
-
-  const generateUploadUrl = useMutation(api.offers.generateUploadUrl);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +69,7 @@ function OffersContent() {
 
     try {
       let finalSkillId = skillId;
-      
+
       if (skillId === "new") {
         finalSkillId = await createSkill({
           name: customSkillName.trim(),
@@ -72,14 +79,17 @@ function OffersContent() {
 
       let imageId: Id<"_storage"> | undefined = undefined;
       if (image) {
-        const postUrl = await generateUploadUrl();
+        const postUrl = await generateUploadUrl({});
         const result = await fetch(postUrl, {
           method: "POST",
           headers: { "Content-Type": image.type },
           body: image,
         });
-        const { storageId } = await result.json();
-        imageId = storageId as Id<"_storage">;
+        if (!result.ok) {
+          throw new Error("Image upload failed. Please try a smaller image.");
+        }
+        const { storageId } = (await result.json()) as { storageId: Id<"_storage"> };
+        imageId = storageId;
       }
 
       await createOffer({
@@ -90,10 +100,8 @@ function OffersContent() {
         ...(imageId ? { imageId } : {}),
       });
 
-      
       await runMatching({});
 
-      
       setSkillId("");
       setCustomSkillName("");
       setCustomSkillCategory("academic");
@@ -102,8 +110,8 @@ function OffersContent() {
       setDescription("");
       setImage(null);
       setShowForm(false);
-    } catch (err: any) {
-      setError(err.message ?? "Failed to create offer");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create offer");
     } finally {
       setIsSubmitting(false);
     }
@@ -112,18 +120,17 @@ function OffersContent() {
   const handleDelete = async (offerId: Id<"offers">) => {
     try {
       await removeOffer({ offerId });
-    } catch (err: any) {
-      alert(err.message ?? "Failed to delete offer");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to delete offer");
     }
   };
 
-  
   const skillOptions = [
     ...(skills?.map((s) => ({
       value: s._id,
       label: `${s.name} (${CATEGORY_CONFIG[s.category]?.label ?? s.category})`,
     })) ?? []),
-    { value: "new", label: "+ Add custom skill..." }
+    { value: "new", label: "+ Add custom skill..." },
   ];
 
   if (myOffers === undefined) {
@@ -138,9 +145,8 @@ function OffersContent() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
       <div className="flex items-center justify-between mb-8 border-b border-[var(--border)] pb-4">
         <div className="relative">
-          {}
           <div className="absolute -left-4 top-1/2 w-2 h-px bg-[var(--color-navy)] -translate-y-1/2 hidden sm:block" />
-          <h1 
+          <h1
             className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase drop-shadow-[2px_2px_0px_var(--color-coral)]"
           >
             MY OFFERS
@@ -154,7 +160,12 @@ function OffersContent() {
         </Button>
       </div>
 
-      {}
+      {error && !showForm && (
+        <div className="mb-6 bg-[var(--background-card)] border-2 border-[var(--color-danger)] px-4 py-3 text-sm font-mono text-[var(--color-danger)] tech-shadow">
+          {error}
+        </div>
+      )}
+
       {showForm && (
         <Card className="mb-6">
           <CardHeader>
@@ -193,7 +204,7 @@ function OffersContent() {
                       { value: "misc", label: "Miscellaneous" },
                     ]}
                     value={customSkillCategory}
-                    onChange={(e) => setCustomSkillCategory(e.target.value as any)}
+                    onChange={(e) => setCustomSkillCategory(e.target.value as SkillCategory)}
                     required
                   />
                 </div>
@@ -209,7 +220,7 @@ function OffersContent() {
                     min="1"
                     max="8"
                     value={effortUnits}
-                    onChange={(e) => setEffortUnits(parseInt(e.target.value))}
+                    onChange={(e) => setEffortUnits(parseInt(e.target.value, 10))}
                     className="w-full accent-[var(--color-navy)]"
                   />
                   <div className="flex justify-between text-xs font-mono font-bold text-[var(--color-navy-light)]">
@@ -227,7 +238,7 @@ function OffersContent() {
                     { value: "custom", label: "Custom (2×)" },
                   ]}
                   value={tier}
-                  onChange={(e) => setTier(e.target.value as any)}
+                  onChange={(e) => setTier(e.target.value as Tier)}
                 />
               </div>
 
@@ -259,6 +270,12 @@ function OffersContent() {
                 />
               </div>
 
+              {error && (
+                <div className="bg-[var(--background-card)] border-2 border-[var(--color-danger)] px-4 py-3 text-sm font-mono text-[var(--color-danger)] tech-shadow">
+                  {error}
+                </div>
+              )}
+
               <Button
                 type="submit"
                 disabled={isSubmitting}
@@ -270,8 +287,9 @@ function OffersContent() {
           </CardContent>
         </Card>
       )}
+
       <div className="mb-8 font-mono text-xs font-bold tracking-widest uppercase opacity-60 border-b border-current pb-2">
-        YOUR ACTIVE OFFERS
+        YOUR OFFERS
       </div>
 
       {myOffers.length === 0 ? (
@@ -284,7 +302,7 @@ function OffersContent() {
             </div>
             <h3 className="text-xl font-mono font-bold text-[var(--color-navy)] tracking-tight mb-2 uppercase">NO OFFERS DETECTED</h3>
             <p className="font-sans text-[var(--color-navy-light)]">
-              You haven't created any offers yet. Click "[+ NEW OFFER]" to get started.
+              You haven&apos;t created any offers yet. Click &quot;[+ NEW OFFER]&quot; to get started.
             </p>
           </CardContent>
         </Card>
@@ -299,7 +317,8 @@ function OffersContent() {
                       <h3 className="font-bold font-mono text-lg text-[var(--color-navy)] tracking-tight uppercase">
                         {offer.skill?.name ?? "Unknown Skill"}
                       </h3>
-                      {offer.locked && <Badge variant="warning">LOCKED</Badge>}
+                      {offer.status === "locked" && <Badge variant="warning">LOCKED</Badge>}
+                      {offer.status === "fulfilled" && <Badge variant="success">FULFILLED</Badge>}
                       {offer.skill?.category && (
                         <span className={`inline-flex items-center font-mono font-bold uppercase tracking-tight rounded-sm px-2 py-0.5 text-xs ${CATEGORY_CONFIG[offer.skill.category]?.color}`}>
                           {CATEGORY_CONFIG[offer.skill.category]?.label}
@@ -310,12 +329,13 @@ function OffersContent() {
                       </span>
                     </div>
                     <p className="text-sm font-sans text-[var(--color-navy-light)] mb-3">{offer.description}</p>
-                    
+
                     {offer.imageUrl && (
                       <div className="mb-3">
-                        <img 
-                          src={offer.imageUrl} 
-                          alt="Offer preview" 
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={offer.imageUrl}
+                          alt="Offer preview"
                           className="max-h-48 rounded border border-[var(--border)] object-contain bg-[var(--background-offset)]"
                         />
                       </div>
@@ -335,7 +355,7 @@ function OffersContent() {
                       </span>
                     </div>
                   </div>
-                  {!offer.locked && (
+                  {offer.status === "open" && !offer.locked && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -358,7 +378,7 @@ function OffersContent() {
 export default function OffersPage() {
   return (
     <Suspense fallback={<div className="flex justify-center py-20"><Spinner size="lg" /></div>}>
-      <OffersContent />
+      <OffersRouteWrapper />
     </Suspense>
   );
 }

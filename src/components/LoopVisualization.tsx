@@ -24,7 +24,8 @@ const NODE_COLORS = [
   "var(--color-amber)",
 ];
 
-export function LoopVisualization({ members, status }: LoopVisualizationProps) {
+export function LoopVisualization({ members, status: _status }: LoopVisualizationProps) {
+  void _status;
   const participants = new Map<string, string>();
   for (const m of members) {
     participants.set(m.giverId, m.giverName);

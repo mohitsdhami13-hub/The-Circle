@@ -19,7 +19,7 @@ async function handler(request: NextRequest) {
     const response = await fetch(targetUrl, {
       method: request.method,
       headers,
-      body: request.method !== "GET" ? await request.text() : undefined,
+      body: request.method !== "GET" && request.method !== "HEAD" ? await request.text() : undefined,
     });
 
     const responseHeaders = new Headers(response.headers);

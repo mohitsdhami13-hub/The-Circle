@@ -24,8 +24,8 @@ export function CommentThread({ loopId }: { loopId: Id<"tradeLoops"> }) {
     try {
       await createComment({ loopId, text });
       setText("");
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to post message");
     } finally {
       setIsSending(false);
     }
@@ -37,7 +37,6 @@ export function CommentThread({ loopId }: { loopId: Id<"tradeLoops"> }) {
         <CardTitle>Discussion</CardTitle>
       </CardHeader>
       <CardContent>
-        {}
         <div className="space-y-3 max-h-80 overflow-y-auto mb-4">
           {comments === undefined ? (
             <div className="flex justify-center py-4">
@@ -69,7 +68,6 @@ export function CommentThread({ loopId }: { loopId: Id<"tradeLoops"> }) {
           )}
         </div>
 
-        {}
         <form onSubmit={handleSend} className="flex gap-2">
           <Input
             id="comment-input"

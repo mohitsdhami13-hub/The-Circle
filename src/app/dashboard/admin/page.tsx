@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { Id } from "../../../../convex/_generated/dataModel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
@@ -13,7 +14,7 @@ export default function AdminPage() {
   const escalatedPosts = useQuery(api.roles.getEscalatedPosts, currentUser?.role === "admin" ? {} : "skip");
   const resolvePost = useMutation(api.roles.resolveEscalatedPost);
 
-  const handleResolve = async (postId: any, action: "visible" | "removed") => {
+  const handleResolve = async (postId: Id<"unsentWants">, action: "visible" | "removed") => {
     try {
       await resolvePost({ postId, action });
     } catch (e) {
@@ -114,7 +115,7 @@ export default function AdminPage() {
                       </div>
                       <Badge variant="warning">ESCALATED</Badge>
                     </div>
-                    <p className="text-sm text-[var(--color-navy)] mb-2 font-mono">"{post.text}"</p>
+                    <p className="text-sm text-[var(--color-navy)] mb-2 font-mono">&quot;{post.text}&quot;</p>
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mt-4 gap-3 sm:gap-0">
                       <p className="text-xs text-[var(--color-navy-light)] uppercase tracking-widest font-mono font-bold">
                         [ POSTED {formatRelativeTime(post.createdAt)} ]

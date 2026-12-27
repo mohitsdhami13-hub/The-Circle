@@ -5,53 +5,57 @@ import { Id } from "./_generated/dataModel";
 import { buildGraph } from "./matching/graph";
 import { findTwoCycles } from "./matching/twoCycle";
 import { findThreeCycles } from "./matching/threeCycle";
-import { filterByEffortBalance } from "./matching/effortBalance";
-import type { CandidateLoop } from "./matching/types";
-
+import { filterByEffortBalance, selectDisjointLoops } from "./matching/effortBalance";
 
 const DEADLINE_MS = 48 * 60 * 60 * 1000;
+const DECLINE_RELIABILITY_PENALTY = 0.25;
+const EXPIRE_RELIABILITY_PENALTY = 0.2;
+const MATCHING_BATCH_LIMIT = 1000;
 
+function applyReliabilityPenalty(currentReputation: number, penalty: number): number {
+  const adjusted = Math.max(1.0, Math.min(5.0, currentReputation - penalty));
+  return Math.round(adjusted * 100) / 100;
+}
 
 export const runMatching = mutation({
   args: {},
   handler: async (ctx) => {
-    
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated to run matching");
 
-    
-    const allOffers = await ctx.db.query("offers").collect();
-    const allWants = await ctx.db.query("wants").collect();
+    const openOffers = await ctx.db
+      .query("offers")
+      .withIndex("by_status", (q) => q.eq("status", "open"))
+      .take(MATCHING_BATCH_LIMIT);
 
-    
-    const adjacency = buildGraph(allOffers, allWants);
+    const openWants = await ctx.db
+      .query("wants")
+      .withIndex("by_status", (q) => q.eq("status", "open"))
+      .take(MATCHING_BATCH_LIMIT);
 
-    
+    const adjacency = buildGraph(openOffers, openWants);
     const twoCycles = findTwoCycles(adjacency);
     const threeCycles = findThreeCycles(adjacency);
 
-    
-    const allCandidates = [...twoCycles, ...threeCycles];
-    const balanced = filterByEffortBalance(allCandidates);
+    const balanced = filterByEffortBalance([...twoCycles, ...threeCycles]);
+    const disjointCandidates = selectDisjointLoops(balanced);
 
-    
-    const claimedOffers = new Set<string>();
-    const proposedLoops: string[] = [];
+    const proposedLoops: Id<"tradeLoops">[] = [];
 
-    for (const candidate of balanced) {
-      
-      const hasConflict = candidate.members.some((m) =>
-        claimedOffers.has(m.offerId as string)
+    for (const candidate of disjointCandidates) {
+      const [offerDocs, wantDocs] = await Promise.all([
+        Promise.all(candidate.members.map((m) => ctx.db.get(m.offerId))),
+        Promise.all(candidate.members.map((m) => ctx.db.get(m.wantId))),
+      ]);
+
+      const offersUnavailable = offerDocs.some(
+        (doc) => !doc || doc.locked || (doc.status !== undefined && doc.status !== "open")
       );
-      if (hasConflict) continue;
-
-      
-      const offerDocs = await Promise.all(
-        candidate.members.map((m) => ctx.db.get(m.offerId))
+      const wantsUnavailable = wantDocs.some(
+        (doc) => !doc || (doc.status !== undefined && doc.status !== "open")
       );
-      if (offerDocs.some((doc) => doc?.locked)) continue;
+      if (offersUnavailable || wantsUnavailable) continue;
 
-      
       const now = Date.now();
       const loopId = await ctx.db.insert("tradeLoops", {
         status: "proposed",
@@ -59,7 +63,6 @@ export const runMatching = mutation({
         createdAt: now,
       });
 
-      
       for (const member of candidate.members) {
         await ctx.db.insert("tradeLoopMembers", {
           loopId,
@@ -70,11 +73,11 @@ export const runMatching = mutation({
           wantId: member.wantId,
           effortValue: member.givenEffort,
           confirmed: false,
+          completedConfirmed: false,
         });
 
-        
-        await ctx.db.patch(member.offerId, { locked: true });
-        claimedOffers.add(member.offerId as string);
+        await ctx.db.patch(member.offerId, { locked: true, status: "locked" });
+        await ctx.db.patch(member.wantId, { status: "locked" });
       }
 
       proposedLoops.push(loopId);
@@ -83,7 +86,6 @@ export const runMatching = mutation({
     return { proposedCount: proposedLoops.length, loopIds: proposedLoops };
   },
 });
-
 
 export const confirmMembership = mutation({
   args: { loopId: v.id("tradeLoops") },
@@ -101,33 +103,25 @@ export const confirmMembership = mutation({
     if (!loop) throw new Error("Loop not found");
     if (loop.status !== "proposed") throw new Error("Loop is not in proposed state");
 
-    
     const members = await ctx.db
       .query("tradeLoopMembers")
       .withIndex("by_loop", (q) => q.eq("loopId", loopId))
       .collect();
 
-    const myMemberships = members.filter(
-      (m) => m.giverId === user._id || m.receiverId === user._id
-    );
+    const myGiverEdges = members.filter((m) => m.giverId === user._id);
+    if (myGiverEdges.length === 0) {
+      throw new Error("You are not a member of this loop");
+    }
 
-    if (myMemberships.length === 0) throw new Error("You are not a member of this loop");
-
-    
-    
-    for (const membership of myMemberships) {
-      if (membership.giverId === user._id) {
+    for (const membership of myGiverEdges) {
+      if (!membership.confirmed) {
         await ctx.db.patch(membership._id, { confirmed: true });
       }
     }
 
-    
-    const updatedMembers = await ctx.db
-      .query("tradeLoopMembers")
-      .withIndex("by_loop", (q) => q.eq("loopId", loopId))
-      .collect();
-
-    const allConfirmed = updatedMembers.every((m) => m.confirmed);
+    const allConfirmed = members.every(
+      (m) => m.confirmed || m.giverId === user._id
+    );
 
     if (allConfirmed) {
       await ctx.db.patch(loopId, { status: "confirmed", confirmedAt: Date.now() });
@@ -136,7 +130,6 @@ export const confirmMembership = mutation({
     return { allConfirmed };
   },
 });
-
 
 export const declineLoop = mutation({
   args: { loopId: v.id("tradeLoops") },
@@ -154,7 +147,6 @@ export const declineLoop = mutation({
     if (!loop) throw new Error("Loop not found");
     if (loop.status !== "proposed") throw new Error("Loop is not in proposed state");
 
-    
     const members = await ctx.db
       .query("tradeLoopMembers")
       .withIndex("by_loop", (q) => q.eq("loopId", loopId))
@@ -165,38 +157,21 @@ export const declineLoop = mutation({
     );
     if (!isMember) throw new Error("You are not a member of this loop");
 
-    
     for (const member of members) {
-      await ctx.db.patch(member.offerId, { locked: false });
+      await ctx.db.patch(member.offerId, { locked: false, status: "open" });
+      await ctx.db.patch(member.wantId, { status: "open" });
     }
 
     await ctx.db.patch(loopId, { status: "dissolved" });
 
-    
-    await ctx.db.insert("ratings", {
-      userId: user._id,
-      ratedById: user._id, 
-      loopId,
-      score: 1, 
-      createdAt: Date.now(),
-    });
-
-    
-    const allRatings = await ctx.db
-      .query("ratings")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .collect();
-
-    const avgRep =
-      allRatings.reduce((sum, r) => sum + r.score, 0) / allRatings.length;
-
+    // Apply explicit reliability penalty without polluting peer ratings
     await ctx.db.patch(user._id, {
-      reputation: Math.round(avgRep * 100) / 100,
-      totalRatings: allRatings.length,
+      reputation: applyReliabilityPenalty(user.reputation, DECLINE_RELIABILITY_PENALTY),
     });
+
+    await ctx.scheduler.runAfter(0, internal.trust.recomputeAll, {});
   },
 });
-
 
 export const completeLoop = mutation({
   args: { loopId: v.id("tradeLoops") },
@@ -214,44 +189,66 @@ export const completeLoop = mutation({
     if (!loop) throw new Error("Loop not found");
     if (loop.status !== "confirmed") throw new Error("Loop must be confirmed first");
 
-    
     const members = await ctx.db
       .query("tradeLoopMembers")
       .withIndex("by_loop", (q) => q.eq("loopId", loopId))
       .collect();
 
-    const isMember = members.some(
-      (m) => m.giverId === user._id || m.receiverId === user._id
-    );
-    if (!isMember) throw new Error("You are not a member of this loop");
+    const myGiverEdges = members.filter((m) => m.giverId === user._id);
+    if (myGiverEdges.length === 0) {
+      throw new Error("You are not a member of this loop");
+    }
+
+    for (const membership of myGiverEdges) {
+      if (!membership.completedConfirmed) {
+        await ctx.db.patch(membership._id, { completedConfirmed: true });
+      }
+    }
+
+    const confirmedCount = members.filter(
+      (m) => m.completedConfirmed === true || m.giverId === user._id
+    ).length;
+    const allCompleted = confirmedCount === members.length;
+
+    if (!allCompleted) {
+      return {
+        allCompleted: false,
+        confirmedCount,
+        totalMembers: members.length,
+      };
+    }
 
     await ctx.db.patch(loopId, { status: "completed", completedAt: Date.now() });
 
-    const participantIds = new Set<string>();
+    const participantIds = new Set<Id<"users">>();
     for (const m of members) {
-      participantIds.add(m.giverId as string);
-      participantIds.add(m.receiverId as string);
+      participantIds.add(m.giverId);
+      participantIds.add(m.receiverId);
     }
 
     for (const pid of participantIds) {
-      const user = await ctx.db.get(pid as Id<"users">);
-      if (user) {
-        await ctx.db.patch(user._id, {
-          completedTrades: user.completedTrades + 1,
+      const participant = await ctx.db.get(pid);
+      if (participant) {
+        await ctx.db.patch(participant._id, {
+          completedTrades: participant.completedTrades + 1,
         });
       }
     }
 
-    
     for (const member of members) {
-      await ctx.db.patch(member.offerId, { locked: false });
+      await ctx.db.patch(member.offerId, { locked: true, status: "fulfilled" });
+      await ctx.db.patch(member.wantId, { status: "fulfilled" });
     }
 
-    
     await ctx.scheduler.runAfter(0, internal.trust.recomputeAll, {});
+
+    return {
+      allCompleted: true,
+      confirmedCount: members.length,
+      totalMembers: members.length,
+    };
   },
 });
-
 
 export const listMyLoops = query({
   args: {},
@@ -265,27 +262,24 @@ export const listMyLoops = query({
       .first();
     if (!user) return [];
 
-    
     const asGiver = await ctx.db
       .query("tradeLoopMembers")
       .withIndex("by_giver", (q) => q.eq("giverId", user._id))
-      .collect();
+      .take(100);
 
     const asReceiver = await ctx.db
       .query("tradeLoopMembers")
       .withIndex("by_receiver", (q) => q.eq("receiverId", user._id))
-      .collect();
+      .take(100);
 
-    
-    const loopIds = new Set<string>();
+    const loopIds = new Set<Id<"tradeLoops">>();
     for (const m of [...asGiver, ...asReceiver]) {
-      loopIds.add(m.loopId as string);
+      loopIds.add(m.loopId);
     }
 
-    
     const loops = [];
     for (const loopId of loopIds) {
-      const loop = await ctx.db.get(loopId as Id<"tradeLoops">);
+      const loop = await ctx.db.get(loopId);
       if (!loop) continue;
 
       const members = await ctx.db
@@ -293,7 +287,6 @@ export const listMyLoops = query({
         .withIndex("by_loop", (q) => q.eq("loopId", loop._id))
         .collect();
 
-      
       const enrichedMembers = await Promise.all(
         members.map(async (m) => {
           const giver = await ctx.db.get(m.giverId);
@@ -312,19 +305,24 @@ export const listMyLoops = query({
       loops.push({
         ...loop,
         members: enrichedMembers,
-        
         showContacts: loop.status === "confirmed" || loop.status === "completed",
       });
     }
 
-    
-    const statusOrder: Record<string, number> = { proposed: 0, confirmed: 1, completed: 2, expired: 3, dissolved: 4 };
-    loops.sort((a, b) => (statusOrder[a.status as string] ?? 5) - (statusOrder[b.status as string] ?? 5));
+    const statusOrder: Record<string, number> = {
+      proposed: 0,
+      confirmed: 1,
+      completed: 2,
+      expired: 3,
+      dissolved: 4,
+    };
+    loops.sort(
+      (a, b) => (statusOrder[a.status] ?? 5) - (statusOrder[b.status] ?? 5)
+    );
 
     return loops;
   },
 });
-
 
 export const getLoop = query({
   args: { loopId: v.id("tradeLoops") },
@@ -336,6 +334,7 @@ export const getLoop = query({
       .query("users")
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
+    if (!user) return null;
 
     const loop = await ctx.db.get(loopId);
     if (!loop) return null;
@@ -345,14 +344,16 @@ export const getLoop = query({
       .withIndex("by_loop", (q) => q.eq("loopId", loopId))
       .collect();
 
-    
-    const isMember = user && members.some(
+    const isMember = members.some(
       (m) => m.giverId === user._id || m.receiverId === user._id
     );
+    const isStaff = user.role === "admin" || user.role === "moderator";
 
-    if (!isMember) {
+    if (!isMember && !isStaff) {
       throw new Error("Not authorized to view this loop");
     }
+
+    const showContact = loop.status === "confirmed" || loop.status === "completed";
 
     const enrichedMembers = await Promise.all(
       members.map(async (m) => {
@@ -361,11 +362,9 @@ export const getLoop = query({
         const skill = await ctx.db.get(m.skillId);
         const offer = await ctx.db.get(m.offerId);
 
-        
-        const showContact = loop.status === "confirmed" || loop.status === "completed";
-
         return {
           ...m,
+          completedConfirmed: m.completedConfirmed ?? false,
           giverName: giver?.name ?? "Unknown",
           receiverName: receiver?.name ?? "Unknown",
           giverContact: showContact ? giver?.contact : undefined,
@@ -384,22 +383,26 @@ export const getLoop = query({
       .withIndex("by_loop_rater", (q) => q.eq("loopId", loopId))
       .collect();
 
-    
-    const myConfirmation = user
-      ? members.find((m) => m.giverId === user._id)?.confirmed ?? false
-      : false;
+    const myEdge = members.find((m) => m.giverId === user._id);
+    const myConfirmation = myEdge?.confirmed ?? false;
+    const myCompletionConfirmed = myEdge?.completedConfirmed ?? false;
+    const completionConfirmedCount = members.filter(
+      (m) => m.completedConfirmed === true
+    ).length;
 
     return {
       ...loop,
       members: enrichedMembers,
       isMember,
       myConfirmation,
-      showContacts: loop.status === "confirmed" || loop.status === "completed",
+      myCompletionConfirmed,
+      completionConfirmedCount,
+      totalMembers: members.length,
+      showContacts: showContact,
       ratings: loopRatings,
     };
   },
 });
-
 
 export const expireLoops = internalMutation({
   args: {},
@@ -408,13 +411,12 @@ export const expireLoops = internalMutation({
     const proposedLoops = await ctx.db
       .query("tradeLoops")
       .withIndex("by_status", (q) => q.eq("status", "proposed"))
-      .collect();
+      .take(200);
 
     let expiredCount = 0;
 
     for (const loop of proposedLoops) {
       if (loop.confirmDeadline < now) {
-        
         await ctx.db.patch(loop._id, { status: "expired" });
 
         const members = await ctx.db
@@ -422,36 +424,21 @@ export const expireLoops = internalMutation({
           .withIndex("by_loop", (q) => q.eq("loopId", loop._id))
           .collect();
 
-        
         for (const member of members) {
-          await ctx.db.patch(member.offerId, { locked: false });
+          await ctx.db.patch(member.offerId, { locked: false, status: "open" });
+          await ctx.db.patch(member.wantId, { status: "open" });
         }
 
-        
+        // Apply reliability penalty to non-confirming members without polluting ratings
         for (const member of members) {
           if (!member.confirmed) {
-            await ctx.db.insert("ratings", {
-              userId: member.giverId,
-              ratedById: member.giverId, 
-              loopId: loop._id,
-              score: 1,
-              createdAt: now,
-            });
-
-            
-            const allRatings = await ctx.db
-              .query("ratings")
-              .withIndex("by_user", (q) => q.eq("userId", member.giverId))
-              .collect();
-
-            const avgRep =
-              allRatings.reduce((sum, r) => sum + r.score, 0) / allRatings.length;
-
-            const user = await ctx.db.get(member.giverId);
-            if (user) {
-              await ctx.db.patch(user._id, {
-                reputation: Math.round(avgRep * 100) / 100,
-                totalRatings: allRatings.length,
+            const memberUser = await ctx.db.get(member.giverId);
+            if (memberUser) {
+              await ctx.db.patch(memberUser._id, {
+                reputation: applyReliabilityPenalty(
+                  memberUser.reputation,
+                  EXPIRE_RELIABILITY_PENALTY
+                ),
               });
             }
           }
@@ -459,6 +446,10 @@ export const expireLoops = internalMutation({
 
         expiredCount++;
       }
+    }
+
+    if (expiredCount > 0) {
+      await ctx.scheduler.runAfter(0, internal.trust.recomputeAll, {});
     }
 
     return { expiredCount };
@@ -504,7 +495,10 @@ export const updateLoopNotesAndTag = mutation({
       throw new Error("Not authorized to update this loop");
     }
 
-    const patch: { notes?: string; tag?: any } = {};
+    const patch: {
+      notes?: string;
+      tag?: "disputed" | "needs_follow_up" | "great_trade" | "resolved";
+    } = {};
     if (notes !== undefined) patch.notes = notes;
     if (tag !== undefined) patch.tag = tag;
 

@@ -34,8 +34,8 @@ export default function SignInPage() {
         provider: "google",
         callbackURL: "/dashboard"
       });
-    } catch (err: any) {
-      setError(err.message ?? "Google sign-in failed.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Google sign-in failed.");
       setIsGoogleLoading(false);
     }
   };
@@ -51,7 +51,7 @@ export default function SignInPage() {
 
     setIsLoading(true);
 
-    const syntheticEmail = `${collegeId}@${universityDomain}`;
+    const syntheticEmail = `${collegeId.trim()}@${universityDomain}`;
 
     try {
       const result = await authClient.signIn.email({
@@ -62,9 +62,8 @@ export default function SignInPage() {
       if (result.error) {
         setError(result.error.message ?? "Sign in failed. Please try again.");
       }
-      // router.push removed - handled by useEffect
-    } catch (err: any) {
-      setError(err.message ?? "An unexpected error occurred.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
     } finally {
       setIsLoading(false);
     }
@@ -72,7 +71,6 @@ export default function SignInPage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex flex-col px-4 py-8 md:py-12 relative overflow-x-hidden">
-      {}
       <div className="absolute top-1/2 left-0 w-8 h-px bg-[#D0C8B8] -translate-y-1/2 hidden md:block" />
       <div className="absolute top-1/2 right-0 w-8 h-px bg-[#D0C8B8] -translate-y-1/2 hidden md:block" />
 
@@ -158,7 +156,7 @@ export default function SignInPage() {
           </form>
 
           <p className="mt-6 text-center text-sm font-mono text-[var(--color-navy-light)]">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link href="/auth/sign-up" className="font-bold text-[var(--color-navy)] hover:opacity-80">
               CREATE ONE
             </Link>

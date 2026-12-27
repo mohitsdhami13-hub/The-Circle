@@ -7,7 +7,8 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 
 const Card = forwardRef<HTMLDivElement, CardProps>(
-  ({ className, glass = false, children, ...props }, ref) => {
+  ({ className, glass: _glass = false, children, ...props }, ref) => {
+    void _glass;
     return (
       <div
         ref={ref}

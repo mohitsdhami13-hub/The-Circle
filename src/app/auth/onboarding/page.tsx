@@ -54,11 +54,11 @@ export default function OnboardingPage() {
     try {
       await updateProfile({
         universityDomain,
-        collegeId,
+        collegeId: collegeId.trim(),
       });
       router.push("/dashboard");
-    } catch (err: any) {
-      setError(err.message ?? "Failed to save profile. Please try again.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save profile. Please try again.");
       setIsSubmitting(false);
     }
   };
@@ -73,7 +73,6 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12 relative">
-      {}
       <div className="absolute top-1/2 left-0 w-8 h-px bg-[#D0C8B8] -translate-y-1/2" />
       <div className="absolute top-1/2 right-0 w-8 h-px bg-[#D0C8B8] -translate-y-1/2" />
 
@@ -102,7 +101,7 @@ export default function OnboardingPage() {
               />
               <div className="text-right">
                 <a href="mailto:support@thecircle.app?subject=Request%20to%20add%20university" className="text-[10px] font-mono text-[var(--color-navy-light)] hover:text-[var(--color-navy)] underline decoration-dotted transition-colors uppercase tracking-wider">
-                  Don't see your university? Request it.
+                  Don&apos;t see your university? Request it.
                 </a>
               </div>
             </div>

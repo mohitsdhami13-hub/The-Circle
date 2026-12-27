@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -65,8 +65,8 @@ export default function ProfilePage() {
       });
       setIsEditing(false);
       setShowEmojiPicker(false);
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to save profile");
     } finally {
       setIsSaving(false);
     }
@@ -123,13 +123,10 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {}
       <Card className="mb-6">
         <CardContent className="pt-8 relative">
           {isEditing ? (
-            
             <div className="space-y-6">
-              {}
               <div className="flex flex-col items-center gap-3">
                 <button
                   onClick={() => setShowEmojiPicker(!showEmojiPicker)}
@@ -208,7 +205,6 @@ export default function ProfilePage() {
                 />
               </div>
 
-              {}
               <div>
                 <label className="block text-sm font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight mb-2">
                   Your Skills
@@ -297,7 +293,7 @@ export default function ProfilePage() {
 
               {currentUser?.bio && (
                 <p className="text-sm text-[var(--color-navy)] mt-3 max-w-sm mx-auto italic">
-                  "{currentUser.bio}"
+                  &quot;{currentUser.bio}&quot;
                 </p>
               )}
 
@@ -307,7 +303,6 @@ export default function ProfilePage() {
                 </p>
               )}
 
-              {}
               {profileSkillNames.length > 0 && (
                 <div className="mt-4">
                   <p className="font-mono text-[10px] font-bold text-[var(--color-navy-light)] uppercase tracking-widest mb-2">
@@ -339,7 +334,6 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-      {}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <Card>
           <CardContent className="pt-6 text-center">

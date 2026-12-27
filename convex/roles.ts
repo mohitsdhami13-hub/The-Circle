@@ -1,6 +1,10 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 
+function isModeratorOrAdmin(role?: string): boolean {
+  return role === "moderator" || role === "admin";
+}
+
 export const getReportedPosts = query({
   args: {},
   handler: async (ctx) => {
@@ -11,23 +15,58 @@ export const getReportedPosts = query({
       .query("users")
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
-    
-    if (!user || user.role !== "moderator") {
+
+    if (!user || !isModeratorOrAdmin(user.role)) {
       throw new Error("Unauthorized");
     }
 
     const posts = await ctx.db
       .query("unsentWants")
       .withIndex("by_status", (q) => q.eq("status", "reported"))
-      .collect();
+      .order("desc")
+      .take(100);
 
-    const enriched = await Promise.all(posts.map(async (p) => {
-      const u = await ctx.db.get(p.userId);
-      return { ...p, authorName: u?.name ?? "Unknown", authorEmail: u?.email ?? "Unknown" };
-    }));
+    const enriched = await Promise.all(
+      posts.map(async (p) => {
+        const author = await ctx.db.get(p.userId);
+        return {
+          ...p,
+          reportCount: p.reportedBy?.length ?? 0,
+          authorName: author?.name ?? "Unknown",
+          authorEmail: author?.email ?? "Unknown",
+        };
+      })
+    );
 
     return enriched;
-  }
+  },
+});
+
+export const dismissReport = mutation({
+  args: { postId: v.id("unsentWants") },
+  handler: async (ctx, { postId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .first();
+
+    if (!user || !isModeratorOrAdmin(user.role)) {
+      throw new Error("Unauthorized");
+    }
+
+    const post = await ctx.db.get(postId);
+    if (!post) throw new Error("Post not found");
+
+    if (post.status === "reported") {
+      await ctx.db.patch(postId, {
+        status: "visible",
+        reportedBy: [],
+      });
+    }
+  },
 });
 
 export const getAdminData = query({
@@ -40,25 +79,27 @@ export const getAdminData = query({
       .query("users")
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
-    
+
     if (!user || user.role !== "admin") {
       throw new Error("Unauthorized");
     }
 
-    const allLoops = await ctx.db.query("tradeLoops").order("desc").collect();
-    const allCredits = await ctx.db.query("credits").collect();
-    
-    const users = await ctx.db.query("users").collect();
-    const userMap = new Map(users.map(u => [u._id, u]));
+    const recentLoops = await ctx.db.query("tradeLoops").order("desc").take(100);
+    const creditDocs = await ctx.db.query("credits").take(200);
 
-    const balances = allCredits.map(c => ({
-      ...c,
-      userName: userMap.get(c.userId)?.name ?? "Unknown",
-      userEmail: userMap.get(c.userId)?.email ?? "Unknown",
-    }));
+    const balances = await Promise.all(
+      creditDocs.map(async (c) => {
+        const owner = await ctx.db.get(c.userId);
+        return {
+          ...c,
+          userName: owner?.name ?? "Unknown",
+          userEmail: owner?.email ?? "Unknown",
+        };
+      })
+    );
 
-    return { loops: allLoops, balances };
-  }
+    return { loops: recentLoops, balances };
+  },
 });
 
 export const escalatePost = mutation({
@@ -71,8 +112,8 @@ export const escalatePost = mutation({
       .query("users")
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
-    
-    if (!user || user.role !== "moderator") {
+
+    if (!user || !isModeratorOrAdmin(user.role)) {
       throw new Error("Unauthorized");
     }
 
@@ -82,7 +123,7 @@ export const escalatePost = mutation({
     if (post.status === "reported") {
       await ctx.db.patch(postId, { status: "escalated" });
     }
-  }
+  },
 });
 
 export const getEscalatedPosts = query({
@@ -95,7 +136,7 @@ export const getEscalatedPosts = query({
       .query("users")
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
-    
+
     if (!user || user.role !== "admin") {
       throw new Error("Unauthorized");
     }
@@ -103,21 +144,29 @@ export const getEscalatedPosts = query({
     const posts = await ctx.db
       .query("unsentWants")
       .withIndex("by_status", (q) => q.eq("status", "escalated"))
-      .collect();
+      .order("desc")
+      .take(100);
 
-    const enriched = await Promise.all(posts.map(async (p) => {
-      const u = await ctx.db.get(p.userId);
-      return { ...p, authorName: u?.name ?? "Unknown", authorEmail: u?.email ?? "Unknown" };
-    }));
+    const enriched = await Promise.all(
+      posts.map(async (p) => {
+        const author = await ctx.db.get(p.userId);
+        return {
+          ...p,
+          reportCount: p.reportedBy?.length ?? 0,
+          authorName: author?.name ?? "Unknown",
+          authorEmail: author?.email ?? "Unknown",
+        };
+      })
+    );
 
     return enriched;
-  }
+  },
 });
 
 export const resolveEscalatedPost = mutation({
-  args: { 
-    postId: v.id("unsentWants"), 
-    action: v.union(v.literal("visible"), v.literal("removed")) 
+  args: {
+    postId: v.id("unsentWants"),
+    action: v.union(v.literal("visible"), v.literal("removed")),
   },
   handler: async (ctx, { postId, action }) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -127,7 +176,7 @@ export const resolveEscalatedPost = mutation({
       .query("users")
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
-    
+
     if (!user || user.role !== "admin") {
       throw new Error("Unauthorized");
     }
@@ -136,7 +185,10 @@ export const resolveEscalatedPost = mutation({
     if (!post) throw new Error("Post not found");
 
     if (post.status === "escalated") {
-      await ctx.db.patch(postId, { status: action });
+      await ctx.db.patch(postId, {
+        status: action,
+        ...(action === "visible" ? { reportedBy: [] } : {}),
+      });
     }
-  }
+  },
 });

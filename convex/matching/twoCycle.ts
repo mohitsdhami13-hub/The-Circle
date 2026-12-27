@@ -1,29 +1,38 @@
-
-
-import type { AdjacencyList, CandidateLoop, Edge, LoopMember } from "./types";
+import type { AdjacencyList, CandidateLoop, LoopMember } from "./types";
 import { buildReverseIndex } from "./graph";
+import { computeBalanceScore, isEffortBalanced } from "./effortBalance";
 
+/**
+ * Finds effort-balanced 2-cycles (direct swaps U <-> V).
+ * Evaluates all parallel edge combinations between each user pair and applies
+ * effort-balance filtering BEFORE deduplicating each pair, retaining the most
+ * balanced valid pairing for each unordered user pair.
+ */
 export function findTwoCycles(adjacency: AdjacencyList): CandidateLoop[] {
   const reverseIndex = buildReverseIndex(adjacency);
-  const seen = new Set<string>(); 
-  const candidates: CandidateLoop[] = [];
+  const bestByPair = new Map<string, CandidateLoop>();
 
   for (const [, edges] of adjacency) {
     for (const edge of edges) {
-      
-      const pairKey = [edge.from, edge.to].sort().join(":");
-      if (seen.has(pairKey)) continue;
+      const fromKey = edge.from as string;
+      const toKey = edge.to as string;
 
-      
-      const reverseKey = `${edge.from}:${edge.to}`;
-      const reverseEdge = reverseIndex.get(reverseKey);
+      // Visit each unordered pair {U, V} from the lexicographically smaller user
+      if (fromKey >= toKey) continue;
 
-      if (reverseEdge) {
-        seen.add(pairKey);
+      const reverseEdges = reverseIndex.get(`${fromKey}:${toKey}`);
+      if (!reverseEdges || reverseEdges.length === 0) continue;
 
-        
-        
-        
+      const pairKey = `${fromKey}:${toKey}`;
+
+      for (const reverseEdge of reverseEdges) {
+        const efforts = [edge.effortValue, reverseEdge.effortValue];
+        if (!isEffortBalanced(efforts)) continue;
+
+        const balanceScore = computeBalanceScore(efforts);
+        const existing = bestByPair.get(pairKey);
+        if (existing && existing.balanceScore >= balanceScore) continue;
+
         const members: LoopMember[] = [
           {
             giverId: edge.from,
@@ -43,14 +52,14 @@ export function findTwoCycles(adjacency: AdjacencyList): CandidateLoop[] {
           },
         ];
 
-        candidates.push({
+        bestByPair.set(pairKey, {
           members,
           type: "2-cycle",
-          balanceScore: 0, 
+          balanceScore,
         });
       }
     }
   }
 
-  return candidates;
+  return Array.from(bestByPair.values());
 }

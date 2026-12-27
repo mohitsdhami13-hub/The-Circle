@@ -33,7 +33,6 @@ export default function LoopsPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
       <div className="mb-8 border-b border-[var(--border)] pb-4">
         <div className="relative">
-          {}
           <div className="absolute -left-4 top-1/2 w-2 h-px bg-[var(--color-navy)] -translate-y-1/2 hidden sm:block" />
           <h1 
             className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight"
@@ -42,7 +41,7 @@ export default function LoopsPage() {
             MY TRADE LOOPS
           </h1>
           <p className="font-mono text-xs font-bold text-[var(--color-navy-light)] mt-1 tracking-widest uppercase">
-            [ ALL TRADE LOOPS YOU'RE INVOLVED IN ]
+            [ ALL TRADE LOOPS YOU&apos;RE INVOLVED IN ]
           </p>
         </div>
       </div>

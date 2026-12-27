@@ -41,7 +41,6 @@ export function UniversitySelect({ value, onChange, label, error }: UniversitySe
         </label>
       )}
       
-      {}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -74,7 +73,6 @@ export function UniversitySelect({ value, onChange, label, error }: UniversitySe
         </svg>
       </button>
 
-      {}
       {isOpen && (
         <div className="absolute z-50 w-full mt-1 bg-[var(--background)] border-2 border-[var(--color-navy)] shadow-lg max-h-60 overflow-hidden flex flex-col tech-shadow">
           <div className="p-2 border-b-2 border-[var(--color-navy)]">

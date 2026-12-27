@@ -7,7 +7,6 @@ const tierValidator = v.union(
   v.literal("custom")
 );
 
-
 export const create = mutation({
   args: {
     skillId: v.id("skills"),
@@ -25,8 +24,13 @@ export const create = mutation({
       .first();
     if (!user) throw new Error("User profile not found");
 
-    if (args.effortUnits < 1 || args.effortUnits > 8) {
-      throw new Error("Effort units must be between 1 and 8");
+    if (!Number.isInteger(args.effortUnits) || args.effortUnits < 1 || args.effortUnits > 8) {
+      throw new Error("Effort units must be a whole number between 1 and 8");
+    }
+
+    const description = args.description.trim();
+    if (!description) {
+      throw new Error("Description cannot be empty");
     }
 
     const skill = await ctx.db.get(args.skillId);
@@ -37,12 +41,12 @@ export const create = mutation({
       skillId: args.skillId,
       effortUnits: args.effortUnits,
       tier: args.tier,
-      description: args.description,
+      description,
+      status: "open",
       createdAt: Date.now(),
     });
   },
 });
-
 
 export const listMine = query({
   args: {},
@@ -59,27 +63,20 @@ export const listMine = query({
     const wants = await ctx.db
       .query("wants")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .collect();
+      .order("desc")
+      .take(100);
 
     const enriched = await Promise.all(
       wants.map(async (want) => {
         const skill = await ctx.db.get(want.skillId);
-        return { ...want, skill };
+        const status = want.status ?? "open";
+        return { ...want, status, skill };
       })
     );
 
     return enriched;
   },
 });
-
-
-export const listAll = query({
-  args: {},
-  handler: async (ctx) => {
-    return await ctx.db.query("wants").collect();
-  },
-});
-
 
 export const remove = mutation({
   args: { wantId: v.id("wants") },
@@ -97,53 +94,40 @@ export const remove = mutation({
     if (!want) throw new Error("Want not found");
     if (want.userId !== user._id) throw new Error("Not your want");
 
+    const status = want.status ?? "open";
+    if (status === "locked") {
+      throw new Error("Cannot delete — request is part of an active trade loop");
+    }
+    if (status === "fulfilled") {
+      throw new Error("Cannot delete a fulfilled request");
+    }
+
     await ctx.db.delete(wantId);
   },
 });
-
 
 export const listLiveWall = query({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
-    let currentUserId = null;
-    if (identity) {
-      const user = await ctx.db
-        .query("users")
-        .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
-        .first();
-      if (user) currentUserId = user._id;
-    }
+    if (!identity) return [];
 
-    let wants = await ctx.db.query("wants").collect();
-    if (currentUserId) {
-      wants = wants.filter((w) => w.userId !== currentUserId);
-    }
-    
-    
-    const allLoops = await ctx.db.query("tradeLoops").collect();
-    const activeLoopIds = new Set(
-      allLoops
-        .filter((l) => ["proposed", "confirmed", "completed"].includes(l.status))
-        .map((l) => l._id)
-    );
+    const currentUser = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .first();
+    const currentUserId = currentUser?._id ?? null;
 
-    
-    const boundWantIds = new Set<string>();
-    if (activeLoopIds.size > 0) {
-      const allMembers = await ctx.db.query("tradeLoopMembers").collect();
-      for (const member of allMembers) {
-        if (activeLoopIds.has(member.loopId)) {
-          boundWantIds.add(member.wantId as string);
-        }
-      }
-    }
+    const openWants = await ctx.db
+      .query("wants")
+      .withIndex("by_status", (q) => q.eq("status", "open"))
+      .order("desc")
+      .take(100);
 
-    
     const liveWants = [];
-    for (const want of wants) {
-      if (boundWantIds.has(want._id as string)) continue;
-      
+    for (const want of openWants) {
+      if (currentUserId && want.userId === currentUserId) continue;
+
       const skill = await ctx.db.get(want.skillId);
       if (!skill) continue;
 
@@ -158,7 +142,6 @@ export const listLiveWall = query({
       });
     }
 
-    
-    return liveWants.sort((a, b) => b.createdAt - a.createdAt);
+    return liveWants;
   },
 });

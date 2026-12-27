@@ -69,7 +69,7 @@ export function Navbar() {
   const userRole = currentUser?.role;
 
   const dynamicNavLinks = [...NAV_LINKS];
-  if (userRole === "moderator") {
+  if (userRole === "moderator" || userRole === "admin") {
     dynamicNavLinks.push({ href: "/dashboard/moderation", label: "Moderation" });
   }
   if (userRole === "admin") {
@@ -81,7 +81,6 @@ export function Navbar() {
     <nav className="sticky top-0 z-50 bg-[var(--background)] border-b-2 border-[var(--border)] pt-[max(1rem,env(safe-area-inset-top))] pb-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-12 items-center justify-between">
-            {}
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setIsMobileMenuOpen(true)}
@@ -97,7 +96,6 @@ export function Navbar() {
               </Link>
             </div>
 
-            {}
             {isAuthenticated && (
               <div className="hidden md:flex items-center gap-6">
                 {dynamicNavLinks.map((link) => (
@@ -112,9 +110,7 @@ export function Navbar() {
               </div>
             )}
 
-            {}
             <div className="flex items-center gap-3 sm:gap-6">
-              {}
               <button
                 onClick={toggleTheme}
                 className="relative p-2 rounded-full text-[var(--color-navy)] hover:bg-[var(--background-highlight)] transition-colors overflow-hidden group shrink-0"
@@ -169,7 +165,6 @@ export function Navbar() {
                 </div>
               </button>
 
-              {}
               {isLoading ? (
                 <div className="h-8 w-10 sm:w-20 bg-[var(--background-highlight)] rounded-md animate-pulse shrink-0" />
               ) : isAuthenticated ? (
@@ -209,16 +204,13 @@ export function Navbar() {
         </div>
       </nav>
 
-      {}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-[100] flex md:hidden">
-          {}
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setIsMobileMenuOpen(false)}
           />
           
-          {}
           <div className="relative w-64 max-w-sm bg-[var(--background)] h-full border-r-2 border-[var(--border)] shadow-xl flex flex-col transform transition-transform duration-300 ease-in-out">
             <div className="p-4 border-b-2 border-[var(--border)] flex justify-between items-center bg-[var(--background-highlight)]">
               <span className="text-lg font-bold font-mono tracking-wider text-[var(--color-navy)] uppercase">Menu</span>

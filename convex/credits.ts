@@ -1,7 +1,6 @@
 import { v } from "convex/values";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
 import { getDebtCeiling } from "./matching/openChain";
-
 
 export const getMyBalance = query({
   args: {},
@@ -28,7 +27,6 @@ export const getMyBalance = query({
   },
 });
 
-
 export const getMyTransactions = query({
   args: {},
   handler: async (ctx) => {
@@ -44,10 +42,10 @@ export const getMyTransactions = query({
     return await ctx.db
       .query("creditTransactions")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .collect();
+      .order("desc")
+      .take(100);
   },
 });
-
 
 export const adjustBalance = internalMutation({
   args: {
@@ -66,26 +64,23 @@ export const adjustBalance = internalMutation({
       .first();
 
     const currentBalance = credit?.balance ?? 0;
-    const newBalance = currentBalance + amount;
+    const newBalance = Math.round((currentBalance + amount) * 100) / 100;
 
-    
     if (amount < 0) {
       const ceiling = getDebtCeiling(user.completedTrades);
-      if (newBalance < ceiling) {
+      if (newBalance < ceiling - 1e-9) {
         throw new Error(
           `Credit limit reached. Balance would be ${newBalance}, but ceiling is ${ceiling}.`
         );
       }
     }
 
-    
     if (credit) {
       await ctx.db.patch(credit._id, { balance: newBalance });
     } else {
       await ctx.db.insert("credits", { userId, balance: newBalance });
     }
 
-    
     await ctx.db.insert("creditTransactions", {
       userId,
       amount,

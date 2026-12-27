@@ -1,42 +1,34 @@
-import { mutation, query, internalMutation } from "./_generated/server";
-import { Id } from "./_generated/dataModel";
+import { query, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
-
+import { computeTrustScores } from "./trustMath";
 
 export const recomputeAll = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const users = await ctx.db.query("users").collect();
-    const loops = await ctx.db
+    const users = await ctx.db.query("users").take(1000);
+    const completedLoops = await ctx.db
       .query("tradeLoops")
       .withIndex("by_status", (q) => q.eq("status", "completed"))
-      .collect();
-    
-    const completedLoopIds = new Set(loops.map(l => l._id));
-    const allMembers = await ctx.db.query("tradeLoopMembers").collect();
-    
-    
-    
-    const loopToUsers = new Map<string, Set<string>>();
-    for (const member of allMembers) {
-      if (!completedLoopIds.has(member.loopId)) continue;
-      
-      let userSet = loopToUsers.get(member.loopId as string);
-      if (!userSet) {
-        userSet = new Set<string>();
-        loopToUsers.set(member.loopId as string, userSet);
-      }
-      userSet.add(member.giverId as string);
-      userSet.add(member.receiverId as string);
-    }
-    
+      .take(1000);
+
     const neighbors = new Map<string, Set<string>>();
     for (const u of users) {
       neighbors.set(u._id as string, new Set<string>());
     }
-    
-    for (const userSet of loopToUsers.values()) {
-      const arr = Array.from(userSet);
+
+    for (const loop of completedLoops) {
+      const members = await ctx.db
+        .query("tradeLoopMembers")
+        .withIndex("by_loop", (q) => q.eq("loopId", loop._id))
+        .collect();
+
+      const participantIds = new Set<string>();
+      for (const m of members) {
+        participantIds.add(m.giverId as string);
+        participantIds.add(m.receiverId as string);
+      }
+
+      const arr = Array.from(participantIds);
       for (let i = 0; i < arr.length; i++) {
         for (let j = i + 1; j < arr.length; j++) {
           neighbors.get(arr[i])?.add(arr[j]);
@@ -45,85 +37,52 @@ export const recomputeAll = internalMutation({
       }
     }
 
-    
-    const baseTrust = new Map<string, number>();
-    for (const u of users) {
-      baseTrust.set(u._id as string, u.reputation);
-    }
+    const computed = computeTrustScores(
+      users.map((u) => ({
+        id: u._id as string,
+        reputation: u.reputation,
+        totalRatings: u.totalRatings,
+      })),
+      neighbors
+    );
 
-    
     const now = Date.now();
     for (const u of users) {
-      const uId = u._id as string;
-      const n1 = neighbors.get(uId) || new Set<string>();
-      
-      let adj = 0;
-      let maxNeighborTrust = 0;
+      const score = computed.get(u._id as string);
+      if (!score) continue;
 
-      
-      for (const n of n1) {
-        const t = baseTrust.get(n) || 0;
-        adj += 0.5 * t;
-        if (t > maxNeighborTrust) maxNeighborTrust = t;
-      }
-      
-      
-      const n2 = new Set<string>();
-      for (const n of n1) {
-        const neighborsOfN = neighbors.get(n) || new Set<string>();
-        for (const nOfN of neighborsOfN) {
-          if (nOfN !== uId && !n1.has(nOfN)) {
-            n2.add(nOfN);
-          }
-        }
-      }
-      
-      for (const n of n2) {
-        const t = baseTrust.get(n) || 0;
-        adj += 0.2 * t;
-      }
-      
-      
-      let cappedAdj = Math.max(-1.0, Math.min(1.0, adj));
-      
-      let networkTrust = u.reputation + cappedAdj;
-      
-      
-      if (u.totalRatings === 0 && n1.size > 0) {
-        networkTrust = 0.3 * maxNeighborTrust;
-      }
-      
-      
       const existing = await ctx.db
         .query("trustScores")
-        .withIndex("by_user", q => q.eq("userId", u._id))
+        .withIndex("by_user", (q) => q.eq("userId", u._id))
         .first();
-        
+
       if (existing) {
         await ctx.db.patch(existing._id, {
-          baseTrust: u.reputation,
-          networkTrust: networkTrust,
-          lastComputed: now
+          baseTrust: score.baseTrust,
+          networkTrust: score.networkTrust,
+          lastComputed: now,
         });
       } else {
         await ctx.db.insert("trustScores", {
           userId: u._id,
-          baseTrust: u.reputation,
-          networkTrust: networkTrust,
-          lastComputed: now
+          baseTrust: score.baseTrust,
+          networkTrust: score.networkTrust,
+          lastComputed: now,
         });
       }
     }
-  }
+  },
 });
-
 
 export const getUserTrust = query({
   args: { userId: v.id("users") },
   handler: async (ctx, { userId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
     return await ctx.db
       .query("trustScores")
-      .withIndex("by_user", q => q.eq("userId", userId))
+      .withIndex("by_user", (q) => q.eq("userId", userId))
       .first();
-  }
+  },
 });

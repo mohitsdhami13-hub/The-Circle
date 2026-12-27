@@ -232,7 +232,6 @@ export function NetworkRenderer({
         </marker>
       </defs>
 
-      {}
       {dedupedEdges.map((edge) => {
         const sourcePos = nodePositions.get(edge.source);
         const targetPos = nodePositions.get(edge.target);
@@ -245,15 +244,16 @@ export function NetworkRenderer({
           edge.status === "completed" || edge.status === "confirmed";
         const isProposed = edge.status === "proposed";
 
-        let strokeWidth = isCompleted ? 2 : 1.5;
+        const strokeWidthDefault = isCompleted ? 2 : 1.5;
+        let strokeWidth = strokeWidthDefault;
         let strokeColor = isCompleted
           ? "var(--color-teal)"
           : isProposed
             ? "var(--color-amber)"
             : "var(--color-navy-light)";
-        let dashArray = isCompleted ? "none" : "6,4";
+        const dashArray = isCompleted ? "none" : "6,4";
         let marker = isCompleted ? "url(#dot-teal)" : isProposed ? "url(#dot-amber)" : "url(#dot-muted)";
-        let opacity = isCompleted ? 0.75 : 0.45;
+        const opacity = isCompleted ? 0.75 : 0.45;
 
         if (centerNodeId) {
           const maxHop = Math.max(
@@ -277,9 +277,10 @@ export function NetworkRenderer({
         const midX = (sourcePos.x + targetPos.x) / 2;
         const midY = (sourcePos.y + targetPos.y) / 2;
         const len = Math.sqrt(dx * dx + dy * dy);
+        const safeLen = len || 1;
         const curvature = len > 100 ? 18 : 8;
-        const ctrlX = midX + (-dy / len) * curvature;
-        const ctrlY = midY + (dx / len) * curvature;
+        const ctrlX = midX + (-dy / safeLen) * curvature;
+        const ctrlY = midY + (dx / safeLen) * curvature;
 
         const pathD = `M ${sourcePos.x} ${sourcePos.y} Q ${ctrlX} ${ctrlY} ${targetPos.x} ${targetPos.y}`;
 
@@ -298,7 +299,6 @@ export function NetworkRenderer({
         );
       })}
 
-      {}
       {nodes.map((node) => {
         const pos = nodePositions.get(node.id);
         if (!pos) return null;
