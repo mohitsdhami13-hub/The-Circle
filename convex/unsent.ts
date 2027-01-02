@@ -9,7 +9,7 @@ const skillCategory = v.union(
   v.literal("misc")
 );
 
-const BLOCKLIST = ["fuck", "shit", "bitch", "asshole", "kill", "murder", "die"];
+const BLOCKLIST_PATTERN = /\b(?:fuck|shit|bitch|asshole|kill|murder|die)\b/i;
 const REPORT_THRESHOLD = 3;
 
 export const create = mutation({
@@ -33,8 +33,7 @@ export const create = mutation({
       throw new Error("Text must be 200 characters or less");
     }
 
-    const lowerText = trimmed.toLowerCase();
-    const isBlocked = BLOCKLIST.some((word) => lowerText.includes(word));
+    const isBlocked = BLOCKLIST_PATTERN.test(trimmed);
     const status = isBlocked ? "removed" : "visible";
 
     return await ctx.db.insert("unsentWants", {

@@ -108,11 +108,28 @@ export const updateProfile = mutation({
       collegeId?: string;
     } = {};
 
-    if (args.name !== undefined) updates.name = args.name.trim();
-    if (args.contact !== undefined) updates.contact = args.contact.trim();
-    if (args.nickname !== undefined) updates.nickname = args.nickname.trim();
+    if (args.name !== undefined) {
+      const trimmedName = args.name.trim();
+      if (!trimmedName) throw new Error("Name cannot be empty");
+      if (trimmedName.length > 100) throw new Error("Name must be 100 characters or less");
+      updates.name = trimmedName;
+    }
+    if (args.contact !== undefined) {
+      const trimmedContact = args.contact.trim();
+      if (trimmedContact.length > 120) throw new Error("Contact must be 120 characters or less");
+      updates.contact = trimmedContact;
+    }
+    if (args.nickname !== undefined) {
+      const trimmedNickname = args.nickname.trim();
+      if (trimmedNickname.length > 60) throw new Error("Nickname must be 60 characters or less");
+      updates.nickname = trimmedNickname;
+    }
     if (args.avatarEmoji !== undefined) updates.avatarEmoji = args.avatarEmoji;
-    if (args.bio !== undefined) updates.bio = args.bio.trim();
+    if (args.bio !== undefined) {
+      const trimmedBio = args.bio.trim();
+      if (trimmedBio.length > 200) throw new Error("Bio must be 200 characters or less");
+      updates.bio = trimmedBio;
+    }
     if (args.profileSkillIds !== undefined) updates.profileSkillIds = args.profileSkillIds;
     if (args.universityDomain !== undefined) updates.universityDomain = args.universityDomain.trim().toLowerCase();
     if (args.collegeId !== undefined) updates.collegeId = args.collegeId.trim();

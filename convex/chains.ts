@@ -31,8 +31,8 @@ export const createOpenChain = mutation({
       throw new Error("Cannot create an open chain with yourself");
     }
 
-    if (caller._id !== offer.userId && caller._id !== receiverUserId) {
-      throw new Error("You can only create chains where you are the giver or receiver");
+    if (caller._id !== receiverUserId) {
+      throw new Error("Only the receiver can claim an open offer with Karma");
     }
 
     const receiver = await ctx.db.get(receiverUserId);
@@ -161,10 +161,12 @@ export const fulfillChain = mutation({
       .withIndex("by_chain", (q) => q.eq("chainId", chainId))
       .collect();
 
-    const isInvolved = links.some(
-      (l) => l.giverId === user._id || l.receiverId === user._id
-    );
-    if (!isInvolved) throw new Error("Not involved in this chain");
+    if (links.length === 0) throw new Error("Chain has no links");
+
+    const isReceiver = links.every((l) => l.receiverId === user._id);
+    if (!isReceiver) {
+      throw new Error("Only the receiver can confirm receipt and release Karma");
+    }
 
     const now = Date.now();
 

@@ -102,6 +102,9 @@ export const confirmMembership = mutation({
     const loop = await ctx.db.get(loopId);
     if (!loop) throw new Error("Loop not found");
     if (loop.status !== "proposed") throw new Error("Loop is not in proposed state");
+    if (Date.now() > loop.confirmDeadline) {
+      throw new Error("Loop confirmation window has expired");
+    }
 
     const members = await ctx.db
       .query("tradeLoopMembers")
@@ -146,6 +149,9 @@ export const declineLoop = mutation({
     const loop = await ctx.db.get(loopId);
     if (!loop) throw new Error("Loop not found");
     if (loop.status !== "proposed") throw new Error("Loop is not in proposed state");
+    if (Date.now() > loop.confirmDeadline) {
+      throw new Error("Loop confirmation window has expired");
+    }
 
     const members = await ctx.db
       .query("tradeLoopMembers")
@@ -499,7 +505,13 @@ export const updateLoopNotesAndTag = mutation({
       notes?: string;
       tag?: "disputed" | "needs_follow_up" | "great_trade" | "resolved";
     } = {};
-    if (notes !== undefined) patch.notes = notes;
+    if (notes !== undefined) {
+      const trimmedNotes = notes.trim();
+      if (trimmedNotes.length > 2000) {
+        throw new Error("Notes must be 2000 characters or less");
+      }
+      patch.notes = trimmedNotes;
+    }
     if (tag !== undefined) patch.tag = tag;
 
     await ctx.db.patch(loopId, patch);

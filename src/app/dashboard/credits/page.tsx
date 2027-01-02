@@ -208,14 +208,18 @@ export default function CreditsPage() {
                     </div>
 
                     {chain.status === "open" && (
-                      <div className="flex gap-2 shrink-0">
-                        <Button
-                          size="sm"
-                          onClick={() => handleFulfill(chain._id)}
-                          isLoading={busyId === chain._id}
-                        >
-                          [ FULFILL ]
-                        </Button>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {isGiver ? (
+                          <Badge variant="default">AWAITING RECEIVER</Badge>
+                        ) : (
+                          <Button
+                            size="sm"
+                            onClick={() => handleFulfill(chain._id)}
+                            isLoading={busyId === chain._id}
+                          >
+                            [ CONFIRM RECEIVED ]
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="ghost"

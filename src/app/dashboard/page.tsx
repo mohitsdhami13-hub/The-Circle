@@ -1,71 +1,22 @@
 "use client";
 
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useAuth } from "@/hooks/useAuth";
 import { Spinner } from "@/components/ui/Spinner";
 import Link from "next/link";
-import { useEffect, useState, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { LoopVisualization } from "@/components/LoopVisualization";
-
-const CONSUMER_EMAIL_DOMAINS = new Set([
-  "gmail.com",
-  "googlemail.com",
-  "yahoo.com",
-  "yahoo.co.in",
-  "outlook.com",
-  "icloud.com",
-  "hotmail.com",
-  "live.com",
-  "proton.me",
-  "protonmail.com",
-]);
 
 export default function DashboardPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
-  const getOrCreate = useMutation(api.users.getOrCreateUser);
   const currentUser = useQuery(api.users.currentUser);
   const myOffers = useQuery(api.offers.listMine);
   const myWants = useQuery(api.wants.listMine);
   const myLoops = useQuery(api.tradeLoops.listMyLoops);
   const myBalance = useQuery(api.credits.getMyBalance);
 
-  const router = useRouter();
-  const updateProfile = useMutation(api.users.updateProfile);
-  const hasAttemptedAutofill = useRef(false);
-
-  useEffect(() => {
-    if (isAuthenticated && currentUser === null) {
-      getOrCreate();
-    }
-  }, [isAuthenticated, currentUser, getOrCreate]);
-
-  useEffect(() => {
-    if (authLoading || !currentUser || currentUser.universityDomain) return;
-
-    const parts = currentUser.email.split("@");
-    const domain = parts.length === 2 ? parts[1].trim().toLowerCase() : "";
-    const isInstitutionalDomain =
-      domain.includes(".") && !CONSUMER_EMAIL_DOMAINS.has(domain);
-
-    if (isInstitutionalDomain) {
-      if (!hasAttemptedAutofill.current) {
-        hasAttemptedAutofill.current = true;
-        updateProfile({
-          collegeId: parts[0].trim(),
-          universityDomain: domain,
-        }).catch((err) => {
-          console.error("Autofill failed", err);
-          router.push("/auth/onboarding");
-        });
-      }
-    } else {
-      router.push("/auth/onboarding");
-    }
-  }, [authLoading, router, currentUser, updateProfile]);
-
-  if (authLoading || (isAuthenticated && (!currentUser || !currentUser.universityDomain))) {
+  if (authLoading || (isAuthenticated && !currentUser)) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <Spinner size="lg" />

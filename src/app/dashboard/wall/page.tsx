@@ -17,7 +17,7 @@ export default function TheWallPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
-      <div className="flex items-center justify-between mb-8 border-b border-[var(--border)] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 border-b border-[var(--border)] pb-4">
         <div className="relative">
           <div className="absolute -left-4 top-1/2 w-2 h-px bg-[var(--color-navy)] -translate-y-1/2 hidden sm:block" />
           <h1
@@ -29,23 +29,23 @@ export default function TheWallPage() {
             [ COMMUNITY ASKS & UNSENT THOUGHTS ]
           </p>
         </div>
-        <div className="flex border-2 border-[var(--foreground)] tech-shadow bg-[var(--background-highlight)]">
+        <div className="flex w-full sm:w-auto border-2 border-[var(--foreground)] tech-shadow bg-[var(--background-highlight)]">
           <button
-            className={`px-4 py-1.5 font-mono text-sm font-bold uppercase transition-colors ${activeTab === "requests" ? "bg-[var(--foreground)] text-[var(--background)]" : "text-[var(--foreground)] hover:bg-[var(--background-offset)]"}`}
+            className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 font-mono text-xs sm:text-sm font-bold uppercase transition-colors ${activeTab === "requests" ? "bg-[var(--foreground)] text-[var(--background)]" : "text-[var(--foreground)] hover:bg-[var(--background-offset)]"}`}
             onClick={() => setActiveTab("requests")}
           >
             Requests
           </button>
           <div className="w-px bg-[var(--foreground)]" />
           <button
-            className={`px-4 py-1.5 font-mono text-sm font-bold uppercase transition-colors ${activeTab === "offers" ? "bg-[var(--foreground)] text-[var(--background)]" : "text-[var(--foreground)] hover:bg-[var(--background-offset)]"}`}
+            className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 font-mono text-xs sm:text-sm font-bold uppercase transition-colors ${activeTab === "offers" ? "bg-[var(--foreground)] text-[var(--background)]" : "text-[var(--foreground)] hover:bg-[var(--background-offset)]"}`}
             onClick={() => setActiveTab("offers")}
           >
             Offers
           </button>
           <div className="w-px bg-[var(--foreground)]" />
           <button
-            className={`px-4 py-1.5 font-mono text-sm font-bold uppercase transition-colors ${activeTab === "unsent" ? "bg-[var(--foreground)] text-[var(--background)]" : "text-[var(--foreground)] hover:bg-[var(--background-offset)]"}`}
+            className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 font-mono text-xs sm:text-sm font-bold uppercase transition-colors ${activeTab === "unsent" ? "bg-[var(--foreground)] text-[var(--background)]" : "text-[var(--foreground)] hover:bg-[var(--background-offset)]"}`}
             onClick={() => setActiveTab("unsent")}
           >
             Unsent
@@ -128,15 +128,14 @@ function UnsentTab() {
   const [crisisAlert, setCrisisAlert] = useState(false);
   const [feedback, setFeedback] = useState("");
 
-  const CRISIS_KEYWORDS = ["suicide", "kill myself", "hurt myself", "end my life", "die"];
+  const CRISIS_PATTERN = /\b(?:suicide|kill myself|hurt myself|end my life|want to die)\b/i;
 
   const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
     setFeedback("");
 
-    const lower = text.toLowerCase();
-    const hasCrisis = CRISIS_KEYWORDS.some((k) => lower.includes(k));
+    const hasCrisis = CRISIS_PATTERN.test(text);
     if (hasCrisis) {
       setCrisisAlert(true);
     }
@@ -240,7 +239,7 @@ function UnsentTab() {
                     </span>
                     <button
                       onClick={() => handleReport(post._id)}
-                      className="text-xs font-mono opacity-0 group-hover:opacity-100 transition-opacity hover:underline"
+                      className="text-xs font-mono opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity hover:underline"
                       title="Report this post"
                     >
                       [REPORT]

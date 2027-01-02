@@ -214,7 +214,7 @@ export default function LoopDetailPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1
             className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight"
@@ -226,7 +226,7 @@ export default function LoopDetailPage() {
             [ CREATED {formatRelativeTime(loop.createdAt)} ]
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {loop.status === "completed" && (
             <Button onClick={handleExportCSV} className="bg-[var(--color-navy)] hover:bg-[var(--color-navy-light)] text-[var(--background)] font-bold tracking-widest text-xs uppercase rounded-none border-2 border-transparent hover:border-current transition-all">
               [ EXPORT RECEIPT ]

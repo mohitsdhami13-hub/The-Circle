@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
@@ -13,12 +14,14 @@ export default function AdminPage() {
   const adminData = useQuery(api.roles.getAdminData, currentUser?.role === "admin" ? {} : "skip");
   const escalatedPosts = useQuery(api.roles.getEscalatedPosts, currentUser?.role === "admin" ? {} : "skip");
   const resolvePost = useMutation(api.roles.resolveEscalatedPost);
+  const [error, setError] = useState("");
 
   const handleResolve = async (postId: Id<"unsentWants">, action: "visible" | "removed") => {
+    setError("");
     try {
       await resolvePost({ postId, action });
-    } catch (e) {
-      console.error("Failed to resolve escalated post:", e);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to resolve escalated post");
     }
   };
 
@@ -43,6 +46,12 @@ export default function AdminPage() {
       <h1 className="text-2xl font-mono font-bold text-[var(--color-navy)] uppercase tracking-tight mb-6">
         Admin Dashboard
       </h1>
+
+      {error && (
+        <div className="mb-6 bg-[var(--background-card)] border-2 border-[var(--color-danger)] px-4 py-3 text-sm font-mono text-[var(--color-danger)] tech-shadow">
+          {error}
+        </div>
+      )}
       
       <div className="grid md:grid-cols-2 gap-6">
         <Card>

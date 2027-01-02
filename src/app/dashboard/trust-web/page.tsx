@@ -39,9 +39,17 @@ export default function TrustWebPage() {
       <div className="mb-8 glass-card border-2 border-[var(--color-teal)] p-4 flex flex-col sm:flex-row gap-6 items-center">
         <div className="flex-shrink-0 text-center px-6 border-b-2 sm:border-b-0 sm:border-r-2 border-[var(--border)] pb-4 sm:pb-0 w-full sm:w-auto">
           <p className="text-xs font-mono font-bold text-[var(--color-navy-light)] uppercase">Network Trust</p>
-          <p className="text-3xl font-mono font-bold text-[var(--color-navy)]">{trustData?.networkTrust.toFixed(2) || "5.00"}</p>
+          <p className="text-3xl font-mono font-bold text-[var(--color-navy)]">
+            {trustData ? trustData.networkTrust.toFixed(2) : "3.00"}
+          </p>
           <p className="text-[10px] font-mono text-[var(--color-coral)] mt-1">
-            {trustData && trustData.networkTrust !== trustData.baseTrust ? "Includes Network Bonus" : "Base Rating"}
+            {!trustData
+              ? "Neutral Cold-Start"
+              : trustData.networkTrust > trustData.baseTrust
+                ? "Includes Network Boost"
+                : trustData.networkTrust < trustData.baseTrust
+                  ? "Network Adjusted"
+                  : "Base Rating"}
           </p>
         </div>
         <div className="text-sm text-[var(--color-navy-light)] leading-relaxed">

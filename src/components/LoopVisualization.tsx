@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 
 
 interface Member {
@@ -26,6 +28,7 @@ const NODE_COLORS = [
 
 export function LoopVisualization({ members, status: _status }: LoopVisualizationProps) {
   void _status;
+  const markerId = `loop-arrow-${useId().replace(/:/g, "")}`;
   const participants = new Map<string, string>();
   for (const m of members) {
     participants.set(m.giverId, m.giverName);
@@ -34,8 +37,8 @@ export function LoopVisualization({ members, status: _status }: LoopVisualizatio
   const participantList = Array.from(participants.entries());
   const count = participantList.length;
 
-  if (count === 2) return renderTwoCycle(members, participantList);
-  if (count === 3) return renderThreeCycle(members, participantList);
+  if (count === 2) return renderTwoCycle(members, participantList, markerId);
+  if (count === 3) return renderThreeCycle(members, participantList, markerId);
 
   return (
     <div className="text-center font-mono text-[var(--color-navy-light)] py-8 uppercase tracking-widest">
@@ -46,7 +49,8 @@ export function LoopVisualization({ members, status: _status }: LoopVisualizatio
 
 function renderTwoCycle(
   members: Member[],
-  participants: [string, string][]
+  participants: [string, string][],
+  markerId: string
 ) {
   const [userA, userB] = participants;
   const edgeAB = members.find((m) => m.giverId === userA[0]);
@@ -69,7 +73,7 @@ function renderTwoCycle(
     <div className="flex justify-center w-full aspect-[4/3] md:aspect-[21/9] max-h-[400px] transition-all duration-300">
       <svg viewBox="0 0 700 350" className="w-full h-full drop-shadow-md overflow-visible" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto-start-reverse">
+          <marker id={markerId} markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--color-navy)" />
           </marker>
         </defs>
@@ -80,7 +84,7 @@ function renderTwoCycle(
           fill="none"
           stroke="var(--color-navy)"
           strokeWidth="4"
-          markerEnd="url(#arrow)"
+          markerEnd={`url(#${markerId})`}
         />
         <text x="350" y={cy1 - offset - 10} textAnchor="middle" className="fill-[var(--color-navy)] font-mono text-[11px] font-bold tracking-widest uppercase" style={{ paintOrder: "stroke", stroke: "var(--background)", strokeWidth: "4px" }}>
           {truncate(edgeAB?.skillName ?? "", 20)}
@@ -92,7 +96,7 @@ function renderTwoCycle(
           fill="none"
           stroke="var(--color-navy)"
           strokeWidth="4"
-          markerEnd="url(#arrow)"
+          markerEnd={`url(#${markerId})`}
         />
         <text x="350" y={cy1 + offset + 20} textAnchor="middle" className="fill-[var(--color-navy)] font-mono text-[11px] font-bold tracking-widest uppercase" style={{ paintOrder: "stroke", stroke: "var(--background)", strokeWidth: "4px" }}>
           {truncate(edgeBA?.skillName ?? "", 20)}
@@ -120,7 +124,8 @@ function renderTwoCycle(
 
 function renderThreeCycle(
   members: Member[],
-  participants: [string, string][]
+  participants: [string, string][],
+  markerId: string
 ) {
   const positions = [
     { x: 200, y: 160 },  // Top Left (A)
@@ -136,7 +141,7 @@ function renderThreeCycle(
     <div className="flex justify-center w-full aspect-square md:aspect-video max-h-[450px] transition-all duration-300">
       <svg viewBox="0 0 700 520" className="w-full h-full drop-shadow-md overflow-visible" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto-start-reverse">
+          <marker id={markerId} markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--color-navy)" />
           </marker>
         </defs>
@@ -167,17 +172,16 @@ function renderThreeCycle(
           const midX = (startX + endX) / 2;
           const midY = (startY + endY) / 2;
           
-          // Vector perpendicular to line, facing "outward" (up/left)
+          // Outward perpendicular normal so labels sit cleanly outside the triangle
           const dx = endX - startX;
           const dy = endY - startY;
-          const len = Math.sqrt(dx*dx + dy*dy);
-          const nx = -dy / len;
-          const ny = dx / len;
-          
-          // Offset text by 15px along the normal
-          const textDist = 15;
+          const len = Math.sqrt(dx * dx + dy * dy);
+          const nx = dy / len;
+          const ny = -dx / len;
+
+          const textDist = 22;
           const tx = midX + nx * textDist;
-          const ty = midY + ny * textDist + 5; // +5 for baseline adjustment
+          const ty = midY + ny * textDist + 4;
 
           return (
             <g key={`edge-${i}`}>
@@ -186,7 +190,7 @@ function renderThreeCycle(
                 fill="none"
                 stroke="var(--color-navy)"
                 strokeWidth="4"
-                markerEnd="url(#arrow)"
+                markerEnd={`url(#${markerId})`}
               />
               <text x={tx} y={ty} textAnchor="middle" className="fill-[var(--color-navy)] font-mono text-[11px] font-bold tracking-widest uppercase" style={{ paintOrder: "stroke", stroke: "var(--background)", strokeWidth: "4px" }}>
                 {truncate(edge?.skillName ?? "Unknown", 18)}

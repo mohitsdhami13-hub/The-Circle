@@ -32,6 +32,9 @@ export const create = mutation({
     if (!description) {
       throw new Error("Description cannot be empty");
     }
+    if (description.length > 500) {
+      throw new Error("Description must be 500 characters or less");
+    }
 
     const skill = await ctx.db.get(args.skillId);
     if (!skill) throw new Error("Skill not found");

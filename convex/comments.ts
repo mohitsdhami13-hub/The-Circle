@@ -36,12 +36,16 @@ export const create = mutation({
     if (!isMember) throw new Error("Only loop members can comment");
 
     
-    if (!text.trim()) throw new Error("Comment cannot be empty");
+    const trimmed = text.trim();
+    if (!trimmed) throw new Error("Comment cannot be empty");
+    if (trimmed.length > 1000) {
+      throw new Error("Comment must be 1000 characters or less");
+    }
 
     return await ctx.db.insert("comments", {
       loopId,
       userId: user._id,
-      text: text.trim(),
+      text: trimmed,
       createdAt: Date.now(),
     });
   },

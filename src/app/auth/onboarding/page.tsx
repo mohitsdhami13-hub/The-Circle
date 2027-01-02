@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useMutation, useQuery } from "convex/react";
@@ -14,8 +14,10 @@ import { Spinner } from "@/components/ui/Spinner";
 export default function OnboardingPage() {
   const router = useRouter();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const currentUser = useQuery(api.users.currentUser);
+  const currentUser = useQuery(api.users.currentUser, isAuthenticated ? {} : "skip");
+  const getOrCreate = useMutation(api.users.getOrCreateUser);
   const updateProfile = useMutation(api.users.updateProfile);
+  const hasProvisioned = useRef(false);
 
   const [collegeId, setCollegeId] = useState("");
   const [universityDomain, setUniversityDomain] = useState("");
@@ -28,6 +30,15 @@ export default function OnboardingPage() {
       router.push("/auth/sign-in");
     }
   }, [isAuthenticated, authLoading, router]);
+
+  useEffect(() => {
+    if (isAuthenticated && currentUser === null && !hasProvisioned.current) {
+      hasProvisioned.current = true;
+      getOrCreate().catch(() => {
+        hasProvisioned.current = false;
+      });
+    }
+  }, [isAuthenticated, currentUser, getOrCreate]);
 
   useEffect(() => {
     if (currentUser && currentUser.universityDomain) {
@@ -63,7 +74,7 @@ export default function OnboardingPage() {
     }
   };
 
-  if (authLoading || (currentUser && currentUser.universityDomain)) {
+  if (authLoading || !currentUser || currentUser.universityDomain) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <Spinner size="lg" />
